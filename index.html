@@ -4,9 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Бърз Куиз Арена | Игра на живо за време и точност</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PDF.js за четене на PDF документи директно в браузъра -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- QRCode.js за генериране на чист QR код за вход от телефон -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -22,60 +26,430 @@
             0% { transform: scale(0.95); opacity: 0; }
             100% { transform: scale(1); opacity: 1; }
         }
-        .animate-pop { animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-pop {
+            animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
         @keyframes pulseBorder {
             0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.35); }
             50% { box-shadow: 0 0 24px 0 rgba(139, 92, 246, 0.55); }
         }
-        .glow-card { animation: pulseBorder 3s infinite; }
+        .glow-card {
+            animation: pulseBorder 3s infinite;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+        ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.45); border-radius: 999px; }
     </style>
 </head>
 <body class="antialiased selection:bg-indigo-500 selection:text-white flex flex-col relative">
+
+    <!-- Динамичен потребителски фон -->
+    <div id="custom-bg-layer" class="fixed inset-0 z-0 hidden bg-cover bg-center bg-no-repeat transition-opacity duration-500"></div>
+    <div id="custom-bg-overlay" class="fixed inset-0 z-0 hidden bg-slate-950/70 backdrop-blur-[2px]"></div>
+
+    <!-- Горна навигационна лента -->
     <header class="relative z-20 w-full border-b border-white/10 bg-slate-900/75 backdrop-blur-md sticky top-0">
         <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <button onclick="app.goHome()" class="flex items-center gap-2.5 text-left group focus:outline-none cursor-pointer">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-lg">⚡</div>
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform">
+                    <span class="text-lg sm:text-xl">⚡</span>
+                </div>
                 <div>
-                    <h1 class="font-extrabold text-base sm:text-xl text-white">Бърз Куиз Арена</h1>
-                    <p class="text-[11px] text-slate-400 hidden sm:block">15 сек. • Автоматичен преход • PDF AI • Топ 3 статистика</p>
+                    <h1 class="font-extrabold text-base sm:text-xl tracking-tight bg-gradient-to-r from-white via-indigo-200 to-purple-200 bg-clip-text text-transparent">
+                        Бърз Куиз Арена
+                    </h1>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">15 сек. на въпрос • Автоматичен преход • Топ 3 статистика</p>
                 </div>
             </button>
-            <div class="flex items-center gap-2">
-                <div id="connection-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800/90 border border-white/10 text-xs text-slate-300">
-                    <span id="conn-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span id="conn-text">Готово</span>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div id="connection-badge" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-800/90 border border-white/10 text-[11px] sm:text-xs text-slate-300">
+                    <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="conn-text">Свързване...</span>
                 </div>
-                <button id="sound-toggle-btn" onclick="soundManager.toggle()" class="p-2 rounded-xl bg-slate-800/90 border border-white/10 text-slate-200 cursor-pointer" title="Звуци">
-                    <span id="sound-icon">🔊</span>
+                <button id="sound-toggle-btn" onclick="soundManager.toggle()" title="Включи/изключи звука" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-slate-200 transition active:scale-95 cursor-pointer">
+                    <span id="sound-icon" class="text-base sm:text-lg">🔊</span>
                 </button>
             </div>
         </div>
     </header>
 
+    <!-- Контейнер за известия -->
     <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Основен контейнер -->
     <main id="app-root" class="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:py-8 flex flex-col justify-center"></main>
 
-    <!-- Конфигурация за PDF AI чрез Cloudflare Worker -->
+    <!-- Модален прозорец за ПИН на водещ -->
+    <div id="host-pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-white/15 rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop">
+            <div class="text-center mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-2xl mx-auto mb-3">🔒</div>
+                <h3 class="text-xl font-extrabold text-white">Панел за Водещ</h3>
+                <p class="text-xs text-slate-400 mt-1">Въведете ПИН код за достъп</p>
+            </div>
+            <input id="host-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+                onkeydown="if(event.key==='Enter') app.verifyHostPin()"
+                class="w-full px-4 py-3.5 rounded-2xl bg-slate-800 border border-white/15 text-center text-2xl font-black tracking-[0.5em] text-white placeholder-slate-600 focus:outline-none focus:border-indigo-400 mb-4">
+            <div class="flex gap-3">
+                <button onclick="app.closeHostPinModal()" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition cursor-pointer">Отказ</button>
+                <button onclick="app.verifyHostPin()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm shadow-lg transition cursor-pointer">Влез</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модален прозорец за играч -->
+    <div id="player-code-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-white/15 rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop">
+            <div class="text-center mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-fuchsia-500/20 border border-fuchsia-400/30 flex items-center justify-center text-2xl mx-auto mb-3">📱</div>
+                <h3 class="text-xl font-extrabold text-white">Вход за участник</h3>
+                <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                    Сканирайте QR кода на екрана на водещия или въведете 6-цифрения код тук:
+                </p>
+            </div>
+            <input id="manual-room-pin-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000"
+                onkeydown="if(event.key==='Enter') app.submitManualRoomCode()"
+                class="w-full px-4 py-3.5 rounded-2xl bg-slate-800 border border-white/15 text-center text-2xl font-black tracking-[0.3em] text-white placeholder-slate-600 focus:outline-none focus:border-fuchsia-400 mb-4">
+            <div class="flex gap-3">
+                <button onclick="app.closePlayerCodeModal()" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition cursor-pointer">Затвори</button>
+                <button onclick="app.submitManualRoomCode()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-bold text-sm shadow-lg transition cursor-pointer">Продължи</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Потвърдителен диалог -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-white/15 rounded-2xl max-w-md w-full p-6 shadow-2xl animate-pop">
+            <h3 id="confirm-title" class="text-xl font-bold text-white mb-2">Потвърждение</h3>
+            <p id="confirm-msg" class="text-slate-300 text-sm mb-6">Сигурни ли сте?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition cursor-pointer">Отказ</button>
+                <button id="confirm-ok" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm shadow-lg transition cursor-pointer">Потвърди</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK v11.6.1 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+            onSnapshot, collection
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'quick-quiz-arena-v2';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let isReady = false;
+        let serverTimeOffsetMs = 0;
+
+        async function syncClockOffset() {
+            try {
+                const t0 = Date.now();
+                const res = await fetch(window.location.href, { method: 'HEAD', cache: 'no-store' });
+                const t1 = Date.now();
+                const dateHdr = res.headers.get('Date');
+                if (dateHdr) {
+                    const serverMs = new Date(dateHdr).getTime() + Math.round((t1 - t0) / 2);
+                    serverTimeOffsetMs = serverMs - t1;
+                }
+            } catch (e) {
+                serverTimeOffsetMs = 0;
+            }
+        }
+
+        function setConnBadge(online, label) {
+            const dot = document.getElementById('conn-dot');
+            const txt = document.getElementById('conn-text');
+            if (!dot || !txt) return;
+            dot.className = online
+                ? "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"
+                : "w-2 h-2 rounded-full bg-rose-400";
+            txt.textContent = label;
+        }
+
+        async function initFirebase() {
+            try {
+                await syncClockOffset();
+                const firebaseConfig = {
+                    apiKey: "AIzaSyD0hfdW-GPII74rsJC05SKeXVzm74UpjKA",
+                    authDomain: "quizarena-88049.firebaseapp.com",
+                    projectId: "quizarena-88049",
+                    storageBucket: "quizarena-88049.firebasestorage.app",
+                    messagingSenderId: "491136306702",
+                    appId: "1:491136306702:web:06842d324a405f4eb9b65f"
+                };
+                const fbApp = initializeApp(firebaseConfig);
+                auth = getAuth(fbApp);
+                db = getFirestore(fbApp);
+
+                try {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    currentUser = auth.currentUser;
+                } catch (authErr) {
+                    console.warn("Firebase Auth не е активен (продължаваме директно с Firestore):", authErr.code || authErr.message);
+                    currentUser = null;
+                }
+
+                isReady = true;
+                setConnBadge(true, "Онлайн на живо");
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                setConnBadge(false, "Грешка при връзка");
+            }
+        }
+
+        const templatesCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'quiz_templates');
+        const templateDoc = (id) => doc(db, 'artifacts', appId, 'public', 'data', 'quiz_templates', id);
+        const roomDoc = (pin) => doc(db, 'artifacts', appId, 'public', 'data', 'quiz_rooms', pin);
+        const playersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'players');
+        const playerDoc = (id) => doc(db, 'artifacts', appId, 'public', 'data', 'players', id);
+
+        window.fb = {
+            init: initFirebase,
+            isReady: () => isReady,
+            now: () => Date.now() + serverTimeOffsetMs,
+            getUid: () => currentUser ? currentUser.uid : null,
+            getProjectId: () => 'quizarena-88049',
+
+            listTemplates: async () => {
+                if (!isReady) return [];
+                const snap = await getDocs(templatesCol());
+                const items = [];
+                snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+                items.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+                return items;
+            },
+            saveTemplate: async (tpl) => {
+                if (!isReady) return false;
+                await setDoc(templateDoc(tpl.id), tpl);
+                return true;
+            },
+            deleteTemplate: async (id) => {
+                if (!isReady) return false;
+                await deleteDoc(templateDoc(id));
+                return true;
+            },
+            createRoom: async (pin, data) => {
+                if (!isReady) return false;
+                await setDoc(roomDoc(pin), data);
+                return true;
+            },
+            getRoom: async (pin) => {
+                if (!isReady) return null;
+                const snap = await getDoc(roomDoc(pin));
+                return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+            },
+            updateRoom: async (pin, partial) => {
+                if (!isReady) return false;
+                await updateDoc(roomDoc(pin), partial);
+                return true;
+            },
+            subscribeRoom: (pin, onData, onErr) => {
+                if (!isReady) return () => {};
+                return onSnapshot(roomDoc(pin), (snap) => {
+                    if (snap.exists()) onData({ id: snap.id, ...snap.data() });
+                }, onErr);
+            },
+            upsertPlayer: async (playerId, data) => {
+                if (!isReady) return false;
+                await setDoc(playerDoc(playerId), data);
+                return true;
+            },
+            getPlayer: async (playerId) => {
+                if (!isReady) return null;
+                const snap = await getDoc(playerDoc(playerId));
+                return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+            },
+            updatePlayer: async (playerId, partial) => {
+                if (!isReady) return false;
+                await updateDoc(playerDoc(playerId), partial);
+                return true;
+            },
+            subscribeRoomPlayers: (roomId, onList, onErr) => {
+                if (!isReady) return () => {};
+                return onSnapshot(playersCol(), (snap) => {
+                    const list = [];
+                    snap.forEach(d => {
+                        const data = d.data();
+                        if (data.room_id === roomId) {
+                            list.push({ id: d.id, ...data });
+                        }
+                    });
+                    onList(list);
+                }, onErr);
+            }
+        };
+
+        initFirebase().then(() => {
+            if (window.app && window.app.onBackendReady) {
+                window.app.onBackendReady();
+            }
+        });
+    </script>
+
+    <!-- Основна логика на приложението -->
     <script>
         const QUESTION_DURATION_MS = 15000;
         const REVEAL_AUTO_ADVANCE_MS = 3500;
+        const NETWORK_TOLERANCE_MS = 500;
         const HOST_PIN_CODE = '1234';
-        const PDF_WORKER_URL = 'https://quiz.kulev.workers.dev';
-        const STORAGE_KEYS = {
-            QUIZZES: 'qqa_saved_quizzes_v1',
-            ROOMS: 'qqa_rooms_v1'
+
+        const OPTION_STYLES = [
+            { label: 'А', bg: 'from-rose-600 to-red-600', border: 'border-rose-400/50', shape: '▲' },
+            { label: 'Б', bg: 'from-blue-600 to-indigo-600', border: 'border-blue-400/50', shape: '◆' },
+            { label: 'В', bg: 'from-amber-500 to-orange-600', border: 'border-amber-400/50', shape: '●' },
+            { label: 'Г', bg: 'from-emerald-600 to-teal-600', border: 'border-emerald-400/50', shape: '■' }
+        ];
+
+        const DEFAULT_SAMPLE_TEMPLATE = {
+            id: 'tpl-main-15-questions',
+            title: 'Основен куиз (15 въпроса)',
+            background_image_url: '',
+            created_at: Date.now(),
+            questions: [
+                {
+                    question_text: 'Каква е била формата на първия пътен знак „Стоп“ през 1915 г.?',
+                    options: ['Бял квадрат', 'Червен осмоъгълник', 'Жълт триъгълник', 'Син кръг'],
+                    correct_index: 0,
+                    fact: 'Първият знак „Стоп“ (1915 г.) е бил бял квадрат. Днешната осмоъгълна форма (Б2) е избрана, за да се разпознава дори отзад или затрупана със сняг.'
+                },
+                {
+                    question_text: 'Кой и за коя компания изобретява триточковия предпазен колан през 1959 г., като оставя патента безплатен?',
+                    options: ['Нилс Болин за Volvo', 'Хенри Форд за Ford', 'Карл Бенц за Mercedes', 'Енцо Ферари за Ferrari'],
+                    correct_index: 0,
+                    fact: 'Триточковият предпазен колан е изобретен през 1959 г. от Нилс Болин за Volvo, които оставят патента безплатен за всички — така до днес са спасени над 1 милион живота.'
+                },
+                {
+                    question_text: 'Колко приблизително достига спирачният път върху лед при скорост 50 км/ч?',
+                    options: ['15–20 метра', '30–35 метра', '65–70 метра', '100–110 метра'],
+                    correct_index: 2,
+                    fact: 'При скорост 50 км/ч върху лед спирачният път достига 65–70 метра — почти колкото дължината на футболно игрище.'
+                },
+                {
+                    question_text: 'При каква температура лятната гума започва да се втвърдява и губи сцепление?',
+                    options: ['Под +15 °C', 'Под +7 °C', 'Под 0 °C', 'Под –10 °C'],
+                    correct_index: 1,
+                    fact: 'Лятната гума се втвърдява под +7 °C, докато зимната съдържа силика и естествен каучук, които запазват сцеплението и при –20 °C.'
+                },
+                {
+                    question_text: 'Кой описва двойното счетоводно записване (Дебит и Кредит) през 1494 г. във Венеция?',
+                    options: ['Галилео Галилей', 'Николо Макиавели', 'Лука Пачиоли', 'Адам Смит'],
+                    correct_index: 2,
+                    fact: 'Двойното счетоводно записване (Дебит и Кредит) е описано през 1494 г. във Венеция от Лука Пачиоли — приятел на Леонардо да Винчи.'
+                },
+                {
+                    question_text: 'От коя гръцка буква е вдъхновен символът на еврото (€)?',
+                    options: ['Епсилон (Ε)', 'Алфа (Α)', 'Омега (Ω)', 'Сигма (Σ)'],
+                    correct_index: 0,
+                    fact: 'Символът € е вдъхновен от гръцката буква епсилон (Ε), а двете успоредни линии символизират стабилността на европейската валута.'
+                },
+                {
+                    question_text: 'Коя коледна мелодия изсвирват астронавтите от мисията „Джемини 6“ на хармоника в Космоса през 1965 г.?',
+                    options: ['„Silent Night“', '„Jingle Bells“', '„We Wish You a Merry Christmas“', '„Last Christmas“'],
+                    correct_index: 1,
+                    fact: 'През 1965 г. астронавтите от мисията „Джемини 6“ изсвирват „Jingle Bells“ на миниатюрна хармоника — първата коледна мелодия от Космоса.'
+                },
+                {
+                    question_text: 'В кой български град са основани първият симфоничен оркестър (1850 г.), първият театър (1856 г.) и първата пивоварна (1882 г.)?',
+                    options: ['Пловдив', 'Русе', 'Шумен', 'Габрово'],
+                    correct_index: 2,
+                    fact: 'В Шумен е основан първият български симфоничен оркестър (1850 г.), изнесено е първото театрално представление (1856 г.) и е открита първата пивоварна у нас (1882 г.).'
+                },
+                {
+                    question_text: 'На кого е кръстено растението „Никотиана“ (тютюн)?',
+                    options: ['Жан Нико', 'Кристофър Колумб', 'Фернандо Магелан', 'Васко да Гама'],
+                    correct_index: 0,
+                    fact: 'Името „Никотиана“ идва от френския посланик Жан Нико, който през XVI век изпраща тютюневи листа в Париж, вярвайки, че лекуват главоболие.'
+                },
+                {
+                    question_text: 'Каква е била професията на Димитър Димов преди да напише романа „Тютюн“?',
+                    options: ['Адвокат', 'Преподавател по анатомия на животните', 'Архитект', 'Инженер'],
+                    correct_index: 1,
+                    fact: 'Преди да напише „Тютюн“, Димитър Димов е бил преподавател по анатомия на животните и е специализирал хистология в Мадрид.'
+                },
+                {
+                    question_text: 'Какво училище е завършил Никола Вапцаров?',
+                    options: ['Военното училище в София', 'Морското машинно училище във Варна', 'Художествената академия', 'Техническия университет в Габрово'],
+                    correct_index: 1,
+                    fact: 'Никола Вапцаров е завършил Морското машинно училище във Варна и е работил като огняр и техник на локомотиви и кораби.'
+                },
+                {
+                    question_text: 'Какъв процент от успешните кибератаки срещу компании започват с невнимателно отворен фишинг имейл?',
+                    options: ['Около 25%', 'Около 50%', 'Около 70%', 'Над 90%'],
+                    correct_index: 3,
+                    fact: 'Над 90% от успешните кибератаки срещу компании започват с един-единствен невнимателно отворен фишинг имейл.'
+                },
+                {
+                    question_text: 'Какъв продукт е закупен при първата сигурна онлайн покупка в историята през 1994 г. за 12,48 долара?',
+                    options: ['Книга на Стивън Кинг', 'Компактдиск на Стинг', 'Пица пеперони', 'Компютърна мишка'],
+                    correct_index: 1,
+                    fact: 'Първата сигурна онлайн покупка в историята е направена през 1994 г. — компактдиск на Стинг за 12,48 долара.'
+                },
+                {
+                    question_text: 'Какъв често срещан трик използват измамниците, за да подправят имейл адреса на подателя?',
+                    options: ['Подменят латинска буква с идентична кирилска', 'Пишат целия адрес с главни букви', 'Премахват символа @', 'Изпращат само празни съобщения'],
+                    correct_index: 0,
+                    fact: 'Измамниците често подменят латинска буква в имейл адреса с идентична кирилска буква — затова винаги проверявайте внимателно домейна на подателя.'
+                },
+                {
+                    question_text: 'Какво е златното правило в B2B търговията при получаване на имейл за промяна на IBAN?',
+                    options: ['Незабавен превод на тестова сума', 'Кратко телефонно потвърждение с партньора', 'Препращане на имейла към друг отдел', 'Изтриване на съобщението'],
+                    correct_index: 1,
+                    fact: 'При всяка промяна на IBAN по имейл златното правило в B2B търговията е кратко телефонно потвърждение с партньора преди превода.'
+                }
+            ]
         };
 
-        if (window.pdfjsLib) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc =
-                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        }
-    </script>
+        const soundManager = {
+            muted: false,
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+            },
+            toggle() {
+                this.muted = !this.muted;
+                const icon = document.getElementById('sound-icon');
+                if (icon) icon.textContent = this.muted ? '🔇' : '🔊';
+                if (!this.muted) this.beep(660, 0.06, 0.07);
+            },
+            beep(freq = 520, duration = 0.08, volume = 0.08) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {}
+            },
+            playFanfare() {
+                if (this.muted) return;
+                [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+                    setTimeout(() => this.beep(f, 0.25, 0.1), i * 130);
+                });
+            }
+        };
 
-    <script>
-        // Помощни функции за сигурен текст и известия
         function escapeHtml(str) {
-            return String(str ?? '')
+            return String(str || '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -83,200 +457,275 @@
                 .replace(/'/g, '&#39;');
         }
 
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const palette = {
-                info: 'bg-slate-800/95 border-indigo-500/50 text-slate-100',
-                success: 'bg-emerald-950/95 border-emerald-400/50 text-emerald-100',
-                error: 'bg-rose-950/95 border-rose-400/50 text-rose-100'
-            };
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            if (!c) return;
             const el = document.createElement('div');
-            el.className = `animate-pop pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-sm font-medium ${palette[type] || palette.info}`;
-            el.textContent = message;
-            container.appendChild(el);
+            const styles = {
+                info: 'bg-slate-800/95 border-indigo-400/50 text-white',
+                success: 'bg-emerald-950/95 border-emerald-400/60 text-emerald-100',
+                error: 'bg-rose-950/95 border-rose-400/60 text-rose-100',
+                warning: 'bg-amber-950/95 border-amber-400/60 text-amber-100'
+            };
+            const icons = { info: '💡', success: '✅', error: '⚠️', warning: '⏳' };
+            el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl backdrop-blur-md text-sm font-medium animate-pop ${styles[type] || styles.info}`;
+            el.innerHTML = `<span>${icons[type] || '💡'}</span><span>${escapeHtml(msg)}</span>`;
+            c.appendChild(el);
             setTimeout(() => {
                 el.style.opacity = '0';
-                el.style.transition = 'opacity 0.25s ease';
-                setTimeout(() => el.remove(), 260);
+                el.style.transform = 'translateY(-6px)';
+                el.style.transition = 'all 0.25s ease';
+                setTimeout(() => el.remove(), 250);
             }, 3400);
         }
 
-        // Леки звукови ефекти чрез Web Audio API
-        const soundManager = {
-            enabled: true,
-            ctx: null,
-            toggle() {
-                this.enabled = !this.enabled;
-                const icon = document.getElementById('sound-icon');
-                if (icon) icon.textContent = this.enabled ? '🔊' : '🔇';
-                showToast(this.enabled ? 'Звуците са включени' : 'Звуците са изключени', 'info');
-            },
-            beep(freq = 660, duration = 0.12) {
-                if (!this.enabled) return;
-                try {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioCtx) return;
-                    if (!this.ctx) this.ctx = new AudioCtx();
-                    const osc = this.ctx.createOscillator();
-                    const gain = this.ctx.createGain();
-                    osc.frequency.value = freq;
-                    gain.gain.value = 0.08;
-                    osc.connect(gain);
-                    gain.connect(this.ctx.destination);
-                    osc.start();
-                    osc.stop(this.ctx.currentTime + duration);
-                } catch (_) {}
-            }
-        };
+        function showConfirm(title, message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-msg').textContent = message;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                const done = (val) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    resolve(val);
+                };
+                document.getElementById('confirm-ok').onclick = () => done(true);
+                document.getElementById('confirm-cancel').onclick = () => done(false);
+            });
+        }
 
-        // Примерни куизове по подразбиране
-        const DEFAULT_QUIZZES = [
-            {
-                id: 'demo-bg',
-                title: 'Обща култура и България',
-                questions: [
-                    {
-                        question_text: 'Коя е най-високата планина в България?',
-                        options: ['Стара планина', 'Пирин', 'Рила', 'Родопи'],
-                        correct_index: 2,
-                        fact: 'Връх Мусала в Рила е висок 2925 м и е най-високият на Балканския полуостров.'
-                    },
-                    {
-                        question_text: 'В кой град се намира Астрономическата обсерватория на Рожен?',
-                        options: ['Смолян', 'Пловдив', 'Благоевград', 'Велико Търново'],
-                        correct_index: 0,
-                        fact: 'НАО Рожен е най-голямата астрономическа обсерватория в Югоизточна Европа.'
-                    },
-                    {
-                        question_text: 'Колко секунди трае стандартният таймер за отговор в играта?',
-                        options: ['10 секунди', '15 секунди', '20 секунди', '30 секунди'],
-                        correct_index: 1,
-                        fact: 'По-бързият верен отговор носи повече бонус точки.'
-                    }
-                ]
-            }
-        ];
-
-        // Състояние на приложението
         const app = {
             view: 'home',
-            hostUnlocked: false,
-            quizzes: [],
-            editingQuiz: null,
-            pdfLoading: false,
-            activeRoom: null,
-            playerName: '',
-            selectedAnswer: null,
-            questionStartTime: 0,
-            timerInterval: null,
-            revealTimeout: null,
-            botsInterval: null,
+            isHost: false,
+            backendReady: false,
 
-            init() {
-                this.loadQuizzes();
-                const params = new URLSearchParams(window.location.search);
-                const pinParam = params.get('pin');
-                if (pinParam && /^\d{6}$/.test(pinParam)) {
-                    this.view = 'join';
-                    this.render(pinParam);
+            templates: [],
+            editingTemplate: null,
+            isParsingPdf: false,
+            isCompressingBg: false,
+
+            pin: '',
+            roomData: null,
+            cachedQuestions: [],
+            cachedBgUrl: '',
+
+            roomPlayers: [],
+            leaderboardSnapshot: [],
+            lastLeaderboardUpdateMs: 0,
+            leaderboardInterval: null,
+
+            playerId: '',
+            playerName: '',
+            playerData: null,
+            playerRank: null,
+            playerTotalCount: 0,
+            localSelectedOption: null,
+            joinErrorMsg: '',
+
+            unsubRoom: null,
+            unsubPlayers: null,
+            timerInterval: null,
+            autoAdvanceTimeout: null,
+            lastTickSec: 15,
+
+            nowMs() {
+                return (window.fb && window.fb.now) ? window.fb.now() : Date.now();
+            },
+
+            applyBackground(url) {
+                const bgLayer = document.getElementById('custom-bg-layer');
+                const overlay = document.getElementById('custom-bg-overlay');
+                if (!bgLayer || !overlay) return;
+                if (url && url.trim()) {
+                    bgLayer.style.backgroundImage = `url("${url}")`;
+                    bgLayer.classList.remove('hidden');
+                    overlay.classList.remove('hidden');
                 } else {
-                    this.render();
+                    bgLayer.style.backgroundImage = '';
+                    bgLayer.classList.add('hidden');
+                    overlay.classList.add('hidden');
                 }
             },
 
-            loadQuizzes() {
+            cleanupListeners() {
+                if (this.unsubRoom) { this.unsubRoom(); this.unsubRoom = null; }
+                if (this.unsubPlayers) { this.unsubPlayers(); this.unsubPlayers = null; }
+                if (this.timerInterval) { clearInterval(this.timerInterval); this.timerInterval = null; }
+                if (this.leaderboardInterval) { clearInterval(this.leaderboardInterval); this.leaderboardInterval = null; }
+                if (this.autoAdvanceTimeout) { clearTimeout(this.autoAdvanceTimeout); this.autoAdvanceTimeout = null; }
+            },
+
+            init() {
                 try {
-                    const raw = localStorage.getItem(STORAGE_KEYS.QUIZZES);
-                    const parsed = raw ? JSON.parse(raw) : null;
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        this.quizzes = parsed;
-                        return;
+                    const params = new URLSearchParams(window.location.search);
+                    const urlPin = (params.get('room') || params.get('pin') || '').trim();
+                    if (/^\d{6}$/.test(urlPin)) {
+                        this.pin = urlPin;
+                        this.view = 'player_join';
                     }
-                } catch (_) {}
-                this.quizzes = JSON.parse(JSON.stringify(DEFAULT_QUIZZES));
-                this.saveQuizzesToStorage();
+                } catch (e) {}
+                this.render();
             },
 
-            saveQuizzesToStorage() {
-                try {
-                    localStorage.setItem(STORAGE_KEYS.QUIZZES, JSON.stringify(this.quizzes));
-                } catch (_) {}
+            async onBackendReady() {
+                this.backendReady = true;
+                if (this.view === 'player_join' && this.pin) {
+                    await this.checkRoomForPlayerJoin(this.pin);
+                }
+                this.render();
             },
 
-            clearTimers() {
-                if (this.timerInterval) clearInterval(this.timerInterval);
-                if (this.revealTimeout) clearTimeout(this.revealTimeout);
-                if (this.botsInterval) clearInterval(this.botsInterval);
-                this.timerInterval = null;
-                this.revealTimeout = null;
-                this.botsInterval = null;
-            },
-
-            goHome() {
-                this.clearTimers();
+            async goHome() {
+                if (this.view === 'host_lobby' || this.view === 'host_game') {
+                    const ok = await showConfirm('Напускане на стаята', 'Сигурни ли сте, че искате да се върнете на началния екран?');
+                    if (!ok) return;
+                }
+                this.cleanupListeners();
+                this.isHost = false;
+                this.roomData = null;
+                this.cachedQuestions = [];
+                this.cachedBgUrl = '';
+                this.playerRank = null;
+                this.playerTotalCount = 0;
+                this.applyBackground('');
                 this.view = 'home';
                 this.render();
             },
 
-            openHostGate() {
-                if (this.hostUnlocked) {
-                    this.view = 'host';
-                    this.render();
+            openHostPinModal() {
+                const modal = document.getElementById('host-pin-modal');
+                const input = document.getElementById('host-pin-input');
+                if (input) input.value = '';
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => input && input.focus(), 60);
+            },
+            closeHostPinModal() {
+                const modal = document.getElementById('host-pin-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+            async verifyHostPin() {
+                const input = document.getElementById('host-pin-input');
+                const val = input ? input.value.trim() : '';
+                if (val !== HOST_PIN_CODE) {
+                    showToast('Грешен ПИН код! Опитайте отново.', 'error');
+                    if (input) { input.value = ''; input.focus(); }
                     return;
                 }
-                this.view = 'host_pin';
+                this.closeHostPinModal();
+                this.isHost = true;
+                await this.loadHostTemplates();
+                this.view = 'host_dashboard';
                 this.render();
             },
 
-            verifyHostPin() {
-                const input = document.getElementById('host-pin-input');
-                const pin = (input?.value || '').trim();
-                if (pin === HOST_PIN_CODE) {
-                    this.hostUnlocked = true;
-                    this.view = 'host';
-                    showToast('Достъпът до панела на водещия е отключен.', 'success');
-                    this.render();
-                } else {
-                    showToast('Грешен ПИН код. Опитайте с 1234.', 'error');
+            openPlayerCodeModal() {
+                const modal = document.getElementById('player-code-modal');
+                const input = document.getElementById('manual-room-pin-input');
+                if (input) input.value = '';
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => input && input.focus(), 60);
+            },
+            closePlayerCodeModal() {
+                const modal = document.getElementById('player-code-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+            async submitManualRoomCode() {
+                const input = document.getElementById('manual-room-pin-input');
+                const pin = input ? input.value.trim() : '';
+                if (!/^\d{6}$/.test(pin)) {
+                    showToast('Въведете валиден 6-цифрен код на стая.', 'error');
+                    return;
+                }
+                this.closePlayerCodeModal();
+                this.pin = pin;
+                this.view = 'player_join';
+                await this.checkRoomForPlayerJoin(pin);
+                this.render();
+            },
+
+            async loadHostTemplates() {
+                if (!window.fb || !window.fb.isReady()) {
+                    this.templates = [DEFAULT_SAMPLE_TEMPLATE];
+                    return;
+                }
+                try {
+                    let list = await window.fb.listTemplates();
+                    const hasMain = list.some(t => t.id === DEFAULT_SAMPLE_TEMPLATE.id);
+                    if (!hasMain) {
+                        await window.fb.saveTemplate(DEFAULT_SAMPLE_TEMPLATE);
+                        list = [DEFAULT_SAMPLE_TEMPLATE, ...list];
+                    }
+                    this.templates = list;
+                } catch (e) {
+                    console.error(e);
+                    this.templates = [DEFAULT_SAMPLE_TEMPLATE];
+                    showToast('Зареден е локалният „Основен куиз (15 въпроса)“.', 'warning');
                 }
             },
 
-            startNewQuizEditor() {
-                this.editingQuiz = {
-                    id: 'quiz-' + Date.now(),
-                    title: 'Нов куиз от PDF / Ръчен',
+            async restoreDefaultQuiz() {
+                try {
+                    await window.fb.saveTemplate(DEFAULT_SAMPLE_TEMPLATE);
+                    await this.loadHostTemplates();
+                    showToast('Основният куиз (15 въпроса) е възстановен!', 'success');
+                    this.render();
+                } catch (e) {
+                    showToast('Грешка при възстановяване.', 'error');
+                }
+            },
+
+            openNewTemplateEditor() {
+                this.editingTemplate = {
+                    id: 'tpl-' + Date.now(),
+                    title: 'Нов куиз',
+                    background_image_url: '',
+                    created_at: Date.now(),
                     questions: [
-                        {
-                            question_text: '',
-                            options: ['', '', '', ''],
-                            correct_index: 0,
-                            fact: ''
-                        }
+                        { question_text: '', options: ['', '', '', ''], correct_index: 0, fact: '' }
                     ]
                 };
-                this.view = 'editor';
+                this.view = 'host_editor';
                 this.render();
             },
 
-            editQuiz(quizId) {
-                const found = this.quizzes.find(q => q.id === quizId);
+            editTemplate(id) {
+                const found = this.templates.find(t => t.id === id);
                 if (!found) return;
-                this.editingQuiz = JSON.parse(JSON.stringify(found));
-                this.view = 'editor';
+                this.editingTemplate = JSON.parse(JSON.stringify(found));
+                this.view = 'host_editor';
                 this.render();
             },
 
-            deleteQuiz(quizId) {
-                this.quizzes = this.quizzes.filter(q => q.id !== quizId);
-                this.saveQuizzesToStorage();
-                showToast('Куизът е изтрит.', 'info');
-                this.render();
+            async deleteTemplate(id) {
+                if (id === DEFAULT_SAMPLE_TEMPLATE.id) {
+                    showToast('Вграденият „Основен куиз (15 въпроса)“ не може да се трие.', 'warning');
+                    return;
+                }
+                const ok = await showConfirm('Изтриване на куиз', 'Сигурни ли сте, че искате да изтриете този запаметен куиз?');
+                if (!ok) return;
+                try {
+                    await window.fb.deleteTemplate(id);
+                    this.templates = this.templates.filter(t => t.id !== id);
+                    showToast('Куизът е изтрит.', 'info');
+                    this.render();
+                } catch (e) {
+                    showToast('Грешка при изтриване.', 'error');
+                }
             },
 
-            addQuestionToEditor() {
-                if (!this.editingQuiz) return;
-                this.editingQuiz.questions.push({
+            addEditorQuestion() {
+                if (!this.editingTemplate) return;
+                if (this.editingTemplate.questions.length >= 30) {
+                    showToast('Максимум 30 въпроса на куиз.', 'warning');
+                    return;
+                }
+                this.editingTemplate.questions.push({
                     question_text: '',
                     options: ['', '', '', ''],
                     correct_index: 0,
@@ -285,583 +734,1214 @@
                 this.render();
             },
 
-            removeQuestionFromEditor(index) {
-                if (!this.editingQuiz || this.editingQuiz.questions.length <= 1) return;
-                this.editingQuiz.questions.splice(index, 1);
-                this.render();
-            },
-
-            syncEditorFromDom() {
-                if (!this.editingQuiz) return;
-                const titleEl = document.getElementById('editor-quiz-title');
-                if (titleEl) this.editingQuiz.title = titleEl.value.trim() || 'Куиз без заглавие';
-
-                this.editingQuiz.questions.forEach((q, idx) => {
-                    const qEl = document.getElementById(`q-text-${idx}`);
-                    const factEl = document.getElementById(`q-fact-${idx}`);
-                    const corrEl = document.getElementById(`q-correct-${idx}`);
-                    if (qEl) q.question_text = qEl.value.trim();
-                    if (factEl) q.fact = factEl.value.trim();
-                    if (corrEl) q.correct_index = Number(corrEl.value) || 0;
-                    q.options = [0, 1, 2, 3].map(optIdx => {
-                        const optEl = document.getElementById(`q-${idx}-opt-${optIdx}`);
-                        return optEl ? optEl.value.trim() : (q.options[optIdx] || '');
-                    });
-                });
-            },
-
-            saveEditingQuiz() {
-                this.syncEditorFromDom();
-                const validQuestions = this.editingQuiz.questions.filter(q => q.question_text);
-                if (validQuestions.length === 0) {
-                    showToast('Добавете поне един въпрос с текст.', 'error');
+            removeEditorQuestion(idx) {
+                if (!this.editingTemplate || this.editingTemplate.questions.length <= 1) {
+                    showToast('Куизът трябва да има поне 1 въпрос.', 'error');
                     return;
                 }
-                this.editingQuiz.questions = validQuestions.map((q, i) => ({
-                    question_text: q.question_text,
-                    options: [0, 1, 2, 3].map(oi => q.options[oi] || `Вариант ${oi + 1}`),
-                    correct_index: Math.max(0, Math.min(3, Number(q.correct_index) || 0)),
-                    fact: q.fact || ''
-                }));
-
-                const existingIdx = this.quizzes.findIndex(q => q.id === this.editingQuiz.id);
-                if (existingIdx >= 0) {
-                    this.quizzes[existingIdx] = this.editingQuiz;
-                } else {
-                    this.quizzes.unshift(this.editingQuiz);
-                }
-                this.saveQuizzesToStorage();
-                showToast('Куизът е запазен!', 'success');
-                this.view = 'host';
+                this.editingTemplate.questions.splice(idx, 1);
                 this.render();
             },
 
-            // Извличане на текст от PDF чрез PDF.js и изпращане към Cloudflare Worker
-            async handlePdfUpload(event) {
-                const file = event?.target?.files?.[0];
-                if (!file) return;
-
-                if (!window.pdfjsLib) {
-                    showToast('PDF.js не е зареден.', 'error');
+            async saveEditedTemplate() {
+                const tpl = this.editingTemplate;
+                if (!tpl) return;
+                if (!tpl.title.trim()) {
+                    showToast('Въведете заглавие на куиза.', 'error');
                     return;
                 }
-
-                this.pdfLoading = true;
-                this.render();
-                showToast('Извличане на текст от PDF...', 'info');
-
+                for (let i = 0; i < tpl.questions.length; i++) {
+                    const q = tpl.questions[i];
+                    if (!q.question_text.trim()) {
+                        showToast(`Въведете текст за Въпрос #${i + 1}.`, 'error');
+                        return;
+                    }
+                    for (let j = 0; j < 4; j++) {
+                        if (!q.options[j] || !q.options[j].trim()) {
+                            showToast(`Попълнете всички 4 отговора на Въпрос #${i + 1}.`, 'error');
+                            return;
+                        }
+                    }
+                }
+                tpl.created_at = Date.now();
                 try {
-                    const arrayBuffer = await file.arrayBuffer();
-                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    await window.fb.saveTemplate(tpl);
+                    await this.loadHostTemplates();
+                    showToast('Куизът е запаметен успешно!', 'success');
+                    this.view = 'host_dashboard';
+                    this.render();
+                } catch (e) {
+                    console.error(e);
+                    showToast('Грешка при запаметяване (проверете размера на фона).', 'error');
+                }
+            },
+
+            async handleBackgroundUpload(event) {
+                const file = event.target.files && event.target.files[0];
+                if (!file) return;
+                if (!file.type.startsWith('image/')) {
+                    showToast('Моля, изберете валидно изображение (JPG/PNG/WebP).', 'error');
+                    return;
+                }
+                this.isCompressingBg = true;
+                this.render();
+                try {
+                    const dataUrl = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(file);
+                    });
+                    const img = await new Promise((resolve, reject) => {
+                        const image = new Image();
+                        image.onload = () => resolve(image);
+                        image.onerror = reject;
+                        image.src = dataUrl;
+                    });
+                    const maxWidth = 1920;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxWidth) {
+                        h = Math.round((h * maxWidth) / w);
+                        w = maxWidth;
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    let quality = 0.75;
+                    let compressed = canvas.toDataURL('image/jpeg', quality);
+                    while (compressed.length > 400 * 1024 * 1.37 && quality > 0.35) {
+                        quality -= 0.1;
+                        compressed = canvas.toDataURL('image/jpeg', quality);
+                    }
+                    this.editingTemplate.background_image_url = compressed;
+                    showToast('Фонът е оптимизиран и прикачен!', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Грешка при обработка на изображението.', 'error');
+                } finally {
+                    this.isCompressingBg = false;
+                    this.render();
+                }
+            },
+
+            removeEditorBackground() {
+                if (this.editingTemplate) {
+                    this.editingTemplate.background_image_url = '';
+                    this.render();
+                }
+            },
+
+            async handlePdfUpload(event) {
+                const file = event.target.files && event.target.files[0];
+                if (!file) return;
+                if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                    showToast('Моля, изберете валиден PDF файл (.pdf).', 'error');
+                    return;
+                }
+                this.isParsingPdf = true;
+                this.render();
+                try {
+                    if (!window.pdfjsLib) throw new Error('PDF библиотеката не е заредена.');
+                    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    const buf = await file.arrayBuffer();
+                    const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+                    let text = '';
                     const maxPages = Math.min(pdf.numPages, 20);
-                    let extractedText = '';
-
-                    for (let p = 1; p <= maxPages; p++) {
-                        const page = await pdf.getPage(p);
+                    for (let i = 1; i <= maxPages; i++) {
+                        const page = await pdf.getPage(i);
                         const content = await page.getTextContent();
-                        const pageText = content.items.map(item => item.str || '').join(' ');
-                        extractedText += `\n--- Страница ${p} ---\n${pageText}`;
+                        text += `\n--- Стр. ${i} ---\n` + content.items.map(it => it.str).join(' ');
+                    }
+                    if (!text.trim() || text.trim().length < 20) {
+                        throw new Error('PDF файлът е празен или съдържа само сканирани изображения без текст.');
                     }
 
-                    const cleanText = extractedText.replace(/\s+/g, ' ').trim();
-                    if (cleanText.length < 20) {
-                        throw new Error('PDF файлът няма достатъчно извлечим текст (възможно е да е сканиран).');
-                    }
+                    const apiKey = "";
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                    const prompt = `Извлечи въпроси за куиз на български език от следния PDF текст.
+Правила:
+- Всеки въпрос ТРЯБВА да има точно 4 кратки варианта за отговор (options).
+- Всеки въпрос ТРЯБВА да има точно 1 верен отговор (correct_index от 0 до 3).
+- Изчисти номерации и букви (1., А), a.) от началото на въпросите и опциите.
 
-                    showToast('Генериране на въпроси чрез Cloudflare Worker...', 'info');
-                    const res = await fetch(PDF_WORKER_URL, {
+Текст:
+${text.slice(0, 24000)}`;
+                    const payload = {
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    title: { type: "STRING" },
+                                    questions: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                question_text: { type: "STRING" },
+                                                options: { type: "ARRAY", items: { type: "STRING" } },
+                                                correct_index: { type: "INTEGER" }
+                                            },
+                                            required: ["question_text", "options", "correct_index"]
+                                        }
+                                    }
+                                },
+                                required: ["title", "questions"]
+                            }
+                        }
+                    };
+
+                    const res = await fetch(apiUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            fileName: file.name,
-                            text: cleanText
-                        })
+                        body: JSON.stringify(payload)
                     });
-
-                    const data = await res.json().catch(() => ({}));
-                    if (!res.ok) {
-                        throw new Error(data?.error || `Грешка от Worker (${res.status})`);
+                    if (!res.ok) throw new Error('Грешка при AI анализа на PDF.');
+                    const json = await res.json();
+                    const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!raw) throw new Error('Празен отговор от AI.');
+                    const parsed = JSON.parse(raw);
+                    if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+                        throw new Error('Не бяха открити валидни въпроси в PDF файла.');
                     }
 
-                    const questions = Array.isArray(data?.questions) ? data.questions : [];
-                    if (questions.length === 0) {
-                        throw new Error('Worker-ът не върна валидни въпроси.');
-                    }
-
-                    this.editingQuiz = {
-                        id: 'quiz-' + Date.now(),
-                        title: data.title || file.name.replace(/\.pdf$/i, ''),
-                        questions: questions.map((q, idx) => ({
-                            question_text: q.question_text || `Въпрос ${idx + 1}`,
-                            options: [0, 1, 2, 3].map(i => (q.options && q.options[i]) || `Вариант ${i + 1}`),
-                            correct_index: Number.isInteger(q.correct_index) ? q.correct_index : 0,
-                            fact: q.fact || ''
-                        }))
-                    };
-                    this.view = 'editor';
-                    showToast(`Извлечени са ${this.editingQuiz.questions.length} въпроса!`, 'success');
+                    this.editingTemplate.title = parsed.title || file.name.replace(/\.pdf$/i, '');
+                    this.editingTemplate.questions = parsed.questions.slice(0, 25).map(q => ({
+                        question_text: String(q.question_text || '').trim(),
+                        options: [0, 1, 2, 3].map(i => String((q.options && q.options[i]) || `Вариант ${i + 1}`).trim()),
+                        correct_index: (q.correct_index >= 0 && q.correct_index <= 3) ? q.correct_index : 0,
+                        fact: ''
+                    }));
+                    showToast(`Успешно извлечени ${this.editingTemplate.questions.length} въпроса от PDF!`, 'success');
                 } catch (err) {
-                    showToast(err?.message || 'Грешка при обработка на PDF.', 'error');
+                    console.error(err);
+                    showToast(err.message || 'Неуспешно четене на PDF файла.', 'error');
                 } finally {
-                    this.pdfLoading = false;
+                    this.isParsingPdf = false;
                     this.render();
                 }
             },
 
-            // Стартиране на стая с QR код
-            startRoom(quizId, withBots = false) {
-                const quiz = this.quizzes.find(q => q.id === quizId);
-                if (!quiz) return;
-                const pin = String(Math.floor(100000 + Math.random() * 900000));
-                const players = withBots
-                    ? [
-                        { name: 'Бота Елена', score: 0, correctCount: 0, totalTime: 0, answered: false },
-                        { name: 'Бота Мартин', score: 0, correctCount: 0, totalTime: 0, answered: false },
-                        { name: 'Бота Рая', score: 0, correctCount: 0, totalTime: 0, answered: false }
-                    ]
-                    : [];
+            async startRoomFromTemplate(templateId) {
+                const tpl = this.templates.find(t => t.id === templateId);
+                if (!tpl) return;
+                this.cleanupListeners();
 
-                this.activeRoom = {
-                    pin,
-                    quiz: JSON.parse(JSON.stringify(quiz)),
+                const pin = Math.floor(100000 + Math.random() * 900000).toString();
+                this.pin = pin;
+                this.isHost = true;
+                this.cachedQuestions = tpl.questions;
+                this.cachedBgUrl = tpl.background_image_url || '';
+
+                const newRoom = {
+                    pin_code: pin,
+                    quiz_template_id: tpl.id,
+                    title: tpl.title,
+                    questions: tpl.questions,
                     status: 'lobby',
-                    currentIndex: 0,
-                    players,
-                    withBots
+                    is_locked: false,
+                    current_question_index: 0,
+                    question_started_at: 0,
+                    background_image_url: tpl.background_image_url || '',
+                    created_at: Date.now()
                 };
-                this.view = 'lobby';
-                this.render();
-                this.renderQrCode();
-            },
 
-            renderQrCode() {
-                const container = document.getElementById('qr-code-box');
-                if (!container || !this.activeRoom || !window.QRCode) return;
-                container.innerHTML = '';
-                const baseUrl = window.location.origin + window.location.pathname;
-                const shareUrl = `${baseUrl}?pin=${this.activeRoom.pin}`;
-                new QRCode(container, {
-                    text: shareUrl,
-                    width: 176,
-                    height: 176,
-                    colorDark: '#0f172a',
-                    colorLight: '#ffffff'
-                });
-            },
-
-            copyShareLink() {
-                if (!this.activeRoom) return;
-                const shareUrl = `${window.location.origin}${window.location.pathname}?pin=${this.activeRoom.pin}`;
-                const temp = document.createElement('textarea');
-                temp.value = shareUrl;
-                document.body.appendChild(temp);
-                temp.select();
                 try {
-                    document.execCommand('copy');
-                    showToast('Линкът за игра е копиран!', 'success');
-                } catch (_) {
-                    showToast('Неуспешно копиране.', 'error');
-                }
-                document.body.removeChild(temp);
-            },
-
-            joinRoomByPin() {
-                const pin = (document.getElementById('join-pin-input')?.value || '').trim();
-                const name = (document.getElementById('join-name-input')?.value || '').trim() || 'Играч';
-                this.playerName = name;
-
-                if (!this.activeRoom || this.activeRoom.pin !== pin) {
-                    // Създаваме локална демо стая, ако водещият още не е отворил стая в този таб
-                    this.activeRoom = {
-                        pin: /^\d{6}$/.test(pin) ? pin : '123456',
-                        quiz: JSON.parse(JSON.stringify(this.quizzes[0] || DEFAULT_QUIZZES[0])),
-                        status: 'lobby',
-                        currentIndex: 0,
-                        players: [],
-                        withBots: false
-                    };
-                }
-
-                if (!this.activeRoom.players.some(p => p.name === name)) {
-                    this.activeRoom.players.push({
-                        name,
-                        score: 0,
-                        correctCount: 0,
-                        totalTime: 0,
-                        answered: false
-                    });
-                }
-                this.startQuestion(0);
-            },
-
-            startQuestion(index) {
-                if (!this.activeRoom) return;
-                this.clearTimers();
-                if (index >= this.activeRoom.quiz.questions.length) {
-                    this.activeRoom.status = 'podium';
-                    this.view = 'podium';
+                    await window.fb.createRoom(pin, newRoom);
+                    this.roomData = { id: pin, ...newRoom };
+                    this.roomPlayers = [];
+                    this.leaderboardSnapshot = [];
+                    this.applyBackground(this.cachedBgUrl);
+                    this.subscribeHostToRoom(pin);
+                    this.view = 'host_lobby';
                     this.render();
+                    showToast(`Стая #${pin} е стартирана!`, 'success');
+                } catch (e) {
+                    console.error(e);
+                    showToast('Грешка при създаване на стая.', 'error');
+                }
+            },
+
+            subscribeHostToRoom(pin) {
+                if (this.unsubRoom) this.unsubRoom();
+                if (this.unsubPlayers) this.unsubPlayers();
+
+                this.unsubRoom = window.fb.subscribeRoom(pin, (room) => {
+                    this.roomData = room;
+                    if (room.status === 'lobby' && this.view !== 'host_lobby') {
+                        this.view = 'host_lobby';
+                        this.render();
+                    } else if ((room.status === 'question' || room.status === 'reveal') && this.view !== 'host_game') {
+                        this.view = 'host_game';
+                        if (room.status === 'question') this.startHostQuestionTimer();
+                        this.render();
+                    } else if (room.status === 'finished' && this.view !== 'host_finished') {
+                        this.cleanupListeners();
+                        this.view = 'host_finished';
+                        soundManager.playFanfare();
+                        this.updateLeaderboardSnapshot(true);
+                        this.render();
+                    }
+                }, (err) => console.error('Room sub error:', err));
+
+                this.unsubPlayers = window.fb.subscribeRoomPlayers(pin, (list) => {
+                    this.roomPlayers = list;
+                    if (this.view === 'host_lobby') {
+                        this.updateLobbyPlayersDom();
+                    } else if (this.view === 'host_game') {
+                        const ansEl = document.getElementById('host-answered-count');
+                        const qIdx = this.roomData ? this.roomData.current_question_index : 0;
+                        if (ansEl) {
+                            const cnt = list.filter(p => p.last_answered_index === qIdx).length;
+                            ansEl.textContent = `${cnt} / ${list.length} отговорили`;
+                        }
+                        const now = Date.now();
+                        if (now - this.lastLeaderboardUpdateMs >= 2000) {
+                            this.updateLeaderboardSnapshot(true);
+                        }
+                    } else if (this.view === 'host_finished') {
+                        this.updateLeaderboardSnapshot(true);
+                        this.render();
+                    }
+                }, (err) => console.error('Players sub error:', err));
+            },
+
+            updateLobbyPlayersDom() {
+                const cntEl = document.getElementById('lobby-player-count');
+                const listEl = document.getElementById('lobby-player-list');
+                const startBtn = document.getElementById('host-start-btn');
+                if (cntEl) cntEl.textContent = this.roomPlayers.length;
+                if (startBtn) startBtn.disabled = this.roomPlayers.length === 0;
+                if (listEl) {
+                    if (this.roomPlayers.length === 0) {
+                        listEl.innerHTML = `<div class="col-span-full text-center text-slate-400 text-sm py-8">Изчакваме първите участници да сканират QR кода...</div>`;
+                    } else {
+                        listEl.innerHTML = this.roomPlayers.map(p => `
+                            <div class="px-4 py-2.5 rounded-xl bg-slate-800/90 border border-white/10 text-white font-semibold text-sm truncate animate-pop">
+                                ${escapeHtml(p.name)}
+                            </div>
+                        `).join('');
+                    }
+                }
+            },
+
+            async toggleRoomLock() {
+                if (!this.roomData) return;
+                const nextLocked = !this.roomData.is_locked;
+                this.roomData.is_locked = nextLocked;
+                try {
+                    await window.fb.updateRoom(this.pin, { is_locked: nextLocked });
+                    showToast(nextLocked ? 'Входът за нови играчи е заключен.' : 'Входът е отключен.', 'info');
+                    this.render();
+                } catch (e) {
+                    showToast('Грешка при промяна на статуса.', 'error');
+                }
+            },
+
+            async hostStartGame() {
+                if (this.roomPlayers.length === 0) {
+                    showToast('Изчакайте поне 1 участник преди старт.', 'warning');
                     return;
                 }
-
-                this.activeRoom.status = 'question';
-                this.activeRoom.currentIndex = index;
-                this.activeRoom.players.forEach(p => { p.answered = false; });
-                this.selectedAnswer = null;
-                this.questionStartTime = Date.now();
-                this.view = 'play';
+                const startTs = this.nowMs();
+                this.roomData.status = 'question';
+                this.roomData.current_question_index = 0;
+                this.roomData.question_started_at = startTs;
+                await window.fb.updateRoom(this.pin, {
+                    status: 'question',
+                    current_question_index: 0,
+                    question_started_at: startTs
+                });
+                this.view = 'host_game';
+                this.updateLeaderboardSnapshot(true);
                 this.render();
+                this.startHostQuestionTimer();
+            },
 
-                // Симулация на ботове при соло тренировка
-                if (this.activeRoom.withBots) {
-                    this.botsInterval = setInterval(() => {
-                        const elapsed = Date.now() - this.questionStartTime;
-                        const q = this.activeRoom.quiz.questions[this.activeRoom.currentIndex];
-                        this.activeRoom.players.forEach(p => {
-                            if (!p.name.startsWith('Бота ') || p.answered) return;
-                            if (elapsed > 2500 + Math.random() * 7000) {
-                                p.answered = true;
-                                const isCorrect = Math.random() < 0.7;
-                                const sec = Math.min(15, elapsed / 1000);
-                                p.totalTime += sec;
-                                if (isCorrect) {
-                                    p.correctCount += 1;
-                                    const speedBonus = Math.round(((QUESTION_DURATION_MS - elapsed) / QUESTION_DURATION_MS) * 500);
-                                    p.score += 500 + Math.max(0, speedBonus);
-                                }
-                            }
-                        });
-                        this.updateLeaderboardDom();
-                    }, 1200);
-                }
+            startHostQuestionTimer() {
+                if (this.timerInterval) { clearInterval(this.timerInterval); this.timerInterval = null; }
+                if (this.leaderboardInterval) { clearInterval(this.leaderboardInterval); this.leaderboardInterval = null; }
+                if (this.autoAdvanceTimeout) { clearTimeout(this.autoAdvanceTimeout); this.autoAdvanceTimeout = null; }
+                this.lastTickSec = 15;
+
+                this.leaderboardInterval = setInterval(() => {
+                    if (this.view === 'host_game') {
+                        this.updateLeaderboardSnapshot(true);
+                    }
+                }, 2000);
 
                 this.timerInterval = setInterval(() => {
-                    const elapsed = Date.now() - this.questionStartTime;
-                    const remainingMs = Math.max(0, QUESTION_DURATION_MS - elapsed);
-                    const remainingSec = Math.ceil(remainingMs / 1000);
-                    const pct = (remainingMs / QUESTION_DURATION_MS) * 100;
+                    if (!this.roomData || this.roomData.status !== 'question') return;
+                    const elapsedMs = this.nowMs() - this.roomData.question_started_at;
+                    const remainingMs = Math.max(0, QUESTION_DURATION_MS - elapsedMs);
+                    const ceilSec = Math.ceil(remainingMs / 1000);
 
-                    const timerText = document.getElementById('timer-text');
-                    const timerBar = document.getElementById('timer-bar');
-                    if (timerText) timerText.textContent = `${remainingSec} сек.`;
-                    if (timerBar) timerBar.style.width = `${pct}%`;
-
-                    if (remainingSec <= 5 && remainingSec > 0) {
-                        soundManager.beep(880, 0.06);
+                    if (ceilSec < this.lastTickSec && ceilSec <= 3 && ceilSec > 0) {
+                        soundManager.beep(520 + (3 - ceilSec) * 140, 0.1, 0.09);
                     }
+                    this.lastTickSec = ceilSec;
+
+                    const bar = document.getElementById('host-timer-bar');
+                    const txt = document.getElementById('host-timer-text');
+                    if (bar) {
+                        const pct = (remainingMs / QUESTION_DURATION_MS) * 100;
+                        bar.style.width = `${pct}%`;
+                        bar.className = remainingMs <= 4000
+                            ? 'h-full bg-gradient-to-r from-rose-600 to-red-500 rounded-full transition-all duration-75'
+                            : (remainingMs <= 8000
+                                ? 'h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-75'
+                                : 'h-full bg-gradient-to-r from-emerald-400 via-teal-400 to-indigo-500 rounded-full transition-all duration-75');
+                    }
+                    if (txt) txt.textContent = `${ceilSec} сек.`;
+
                     if (remainingMs <= 0) {
-                        this.revealAnswer();
+                        clearInterval(this.timerInterval);
+                        this.timerInterval = null;
+                        this.hostRevealAndAutoAdvance();
                     }
-                }, 150);
+                }, 60);
             },
 
-            submitAnswer(optionIndex) {
-                if (this.selectedAnswer !== null || !this.activeRoom) return;
-                this.selectedAnswer = optionIndex;
-                const elapsed = Math.min(QUESTION_DURATION_MS, Date.now() - this.questionStartTime);
-                const sec = elapsed / 1000;
-                const q = this.activeRoom.quiz.questions[this.activeRoom.currentIndex];
-                const isCorrect = optionIndex === q.correct_index;
+            async hostRevealAndAutoAdvance() {
+                if (!this.roomData || this.roomData.status === 'reveal') return;
+                if (this.timerInterval) { clearInterval(this.timerInterval); this.timerInterval = null; }
+                if (this.autoAdvanceTimeout) { clearTimeout(this.autoAdvanceTimeout); this.autoAdvanceTimeout = null; }
 
-                let player = this.activeRoom.players.find(p => p.name === (this.playerName || 'Вие'));
-                if (!player) {
-                    player = { name: this.playerName || 'Вие', score: 0, correctCount: 0, totalTime: 0, answered: false };
-                    this.activeRoom.players.push(player);
-                }
-                player.answered = true;
-                player.totalTime += sec;
-
-                if (isCorrect) {
-                    player.correctCount += 1;
-                    const bonus = Math.round(((QUESTION_DURATION_MS - elapsed) / QUESTION_DURATION_MS) * 500);
-                    player.score += 500 + Math.max(0, bonus);
-                    soundManager.beep(1046, 0.16);
-                    showToast('Верен отговор!', 'success');
-                } else {
-                    soundManager.beep(260, 0.2);
-                    showToast('Грешен отговор.', 'error');
-                }
-
-                this.updateLeaderboardDom();
-                this.render();
-            },
-
-            revealAnswer() {
-                this.clearTimers();
-                if (!this.activeRoom) return;
-                this.activeRoom.status = 'reveal';
-                this.view = 'reveal';
+                this.roomData.status = 'reveal';
+                await window.fb.updateRoom(this.pin, { status: 'reveal' });
+                this.updateLeaderboardSnapshot(true);
                 this.render();
 
-                this.revealTimeout = setTimeout(() => {
-                    this.startQuestion(this.activeRoom.currentIndex + 1);
+                const qIdx = this.roomData.current_question_index;
+                const isLastQuestion = qIdx + 1 >= this.cachedQuestions.length;
+
+                this.autoAdvanceTimeout = setTimeout(() => {
+                    if (!this.roomData || this.roomData.status !== 'reveal') return;
+                    if (isLastQuestion) {
+                        this.hostFinishGame();
+                    } else {
+                        this.hostNextQuestion();
+                    }
                 }, REVEAL_AUTO_ADVANCE_MS);
             },
 
+            async hostNextQuestion() {
+                if (this.autoAdvanceTimeout) { clearTimeout(this.autoAdvanceTimeout); this.autoAdvanceTimeout = null; }
+                const nextIdx = this.roomData.current_question_index + 1;
+                if (nextIdx >= this.cachedQuestions.length) {
+                    return this.hostFinishGame();
+                }
+                const startTs = this.nowMs();
+                this.roomData.status = 'question';
+                this.roomData.current_question_index = nextIdx;
+                this.roomData.question_started_at = startTs;
+                await window.fb.updateRoom(this.pin, {
+                    status: 'question',
+                    current_question_index: nextIdx,
+                    question_started_at: startTs
+                });
+                this.updateLeaderboardSnapshot(true);
+                this.render();
+                this.startHostQuestionTimer();
+            },
+
+            async hostFinishGame() {
+                this.cleanupListeners();
+                this.roomData.status = 'finished';
+                await window.fb.updateRoom(this.pin, { status: 'finished' });
+                this.updateLeaderboardSnapshot(true);
+                this.view = 'host_finished';
+                soundManager.playFanfare();
+                this.render();
+            },
+
             getSortedPlayers() {
-                if (!this.activeRoom) return [];
-                return [...this.activeRoom.players].sort((a, b) => {
-                    if (b.score !== a.score) return b.score - a.score;
-                    return a.totalTime - b.totalTime;
+                return [...this.roomPlayers].sort((a, b) => {
+                    if ((b.score || 0) !== (a.score || 0)) return (b.score || 0) - (a.score || 0);
+                    return (a.total_response_time_ms || 9999999) - (b.total_response_time_ms || 9999999);
                 });
             },
 
-            updateLeaderboardDom() {
-                const box = document.getElementById('live-leaderboard');
-                if (!box) return;
-                const sorted = this.getSortedPlayers();
-                box.innerHTML = sorted.length === 0
-                    ? '<p class="text-sm text-slate-400">Очакваме играчи...</p>'
-                    : sorted.map((p, idx) => `
-                        <div class="flex items-center justify-between bg-slate-800/80 border border-white/10 rounded-xl px-3 py-2 text-sm">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="font-bold text-indigo-300">#${idx + 1}</span>
-                                <span class="truncate font-semibold text-white">${escapeHtml(p.name)}</span>
-                            </div>
-                            <span class="font-black text-emerald-300">${p.score} т.</span>
-                        </div>
-                    `).join('');
+            updateLeaderboardSnapshot(renderDom = false) {
+                this.lastLeaderboardUpdateMs = Date.now();
+                this.leaderboardSnapshot = this.getSortedPlayers();
+                if (renderDom && this.view === 'host_game') {
+                    const container = document.getElementById('host-live-leaderboard');
+                    if (container) container.innerHTML = this.buildLiveLeaderboardHtml();
+                }
             },
 
-            exportCsv() {
+            buildLiveLeaderboardHtml() {
+                const top = this.leaderboardSnapshot.slice(0, 15);
+                const totalQ = Math.max(1, (this.roomData ? this.roomData.current_question_index + 1 : 1));
+                if (top.length === 0) {
+                    return `<div class="text-slate-400 text-xs text-center py-6">Няма данни все още</div>`;
+                }
+                return top.map((p, idx) => {
+                    const acc = Math.round(((p.correct_count || 0) / totalQ) * 100);
+                    const avgS = p.correct_count > 0 ? ((p.total_response_time_ms || 0) / Math.max(1, (p.last_answered_index + 1)) / 1000).toFixed(1) : '—';
+                    return `
+                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-800/80 border border-white/5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-5 text-center font-black text-xs ${idx === 0 ? 'text-amber-400' : idx === 1 ? 'text-slate-300' : idx === 2 ? 'text-amber-600' : 'text-slate-500'}">${idx + 1}</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-white text-xs sm:text-sm truncate">${escapeHtml(p.name)}</div>
+                                <div class="text-[10px] text-slate-400">Точност: ${acc}% • Ср.: ${avgS}с</div>
+                            </div>
+                        </div>
+                        <span class="font-black text-emerald-400 text-sm shrink-0">${p.score || 0}</span>
+                    </div>`;
+                }).join('');
+            },
+
+            exportResultsCsv() {
                 const sorted = this.getSortedPlayers();
-                const qCount = this.activeRoom?.quiz?.questions?.length || 1;
-                const rows = [
-                    ['Място', 'Име', 'Точки', 'Верни отговори', 'Точност %', 'Средно време (сек.)'],
-                    ...sorted.map((p, i) => {
-                        const acc = Math.round((p.correctCount / qCount) * 100);
-                        const avg = (p.totalTime / qCount).toFixed(2);
-                        return [i + 1, p.name, p.score, p.correctCount, acc, avg];
-                    })
-                ];
-                const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-                const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                const totalQ = this.cachedQuestions.length || 1;
+                const rows = [['Място', 'Име', 'Точки', 'Верни отговори', 'Точност (%)', 'Средно време (сек.)']];
+                sorted.forEach((p, idx) => {
+                    const answered = Math.max(1, (p.last_answered_index >= 0 ? p.last_answered_index + 1 : 0));
+                    const avgSec = p.last_answered_index >= 0 ? ((p.total_response_time_ms || 0) / answered / 1000).toFixed(2) : '15.00';
+                    const acc = Math.round(((p.correct_count || 0) / totalQ) * 100);
+                    rows.push([idx + 1, `"${String(p.name).replace(/"/g, '""')}"`, p.score || 0, `${p.correct_count || 0}/${totalQ}`, acc, avgSec]);
+                });
+                const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `kuiz-rezultati-${this.activeRoom?.pin || 'arena'}.csv`;
+                a.download = `quiz-results-${this.pin}.csv`;
                 a.click();
                 URL.revokeObjectURL(url);
+                showToast('CSV файлът е изтеглен!', 'success');
             },
 
-            render(prefillPin = '') {
+            copyRoomLink() {
+                const url = new URL(window.location.href);
+                url.search = `?room=${this.pin}`;
+                const inp = document.createElement('input');
+                inp.value = url.toString();
+                document.body.appendChild(inp);
+                inp.select();
+                document.execCommand('copy');
+                document.body.removeChild(inp);
+                showToast('Линкът за стаята е копиран!', 'success');
+            },
+
+            generateLobbyQr() {
+                const container = document.getElementById('host-lobby-qr');
+                if (!container || !window.QRCode || !this.pin) return;
+                container.innerHTML = '';
+                const url = new URL(window.location.href);
+                url.search = `?room=${this.pin}`;
+                new window.QRCode(container, {
+                    text: url.toString(),
+                    width: 220,
+                    height: 220,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
+                    correctLevel: window.QRCode.CorrectLevel.M
+                });
+            },
+
+            async checkRoomForPlayerJoin(pin) {
+                this.joinErrorMsg = '';
+                if (!window.fb || !window.fb.isReady()) return;
+                try {
+                    const room = await window.fb.getRoom(pin);
+                    if (!room) {
+                        this.joinErrorMsg = `Не е намерена стая с код #${pin}.`;
+                        return;
+                    }
+                    this.roomData = room;
+                    this.cachedQuestions = room.questions || [];
+                    this.cachedBgUrl = room.background_image_url || '';
+                    this.applyBackground(this.cachedBgUrl);
+
+                    try {
+                        const saved = JSON.parse(localStorage.getItem(`qqa_session_${pin}`) || 'null');
+                        if (saved && saved.playerId) {
+                            const existing = await window.fb.getPlayer(saved.playerId);
+                            if (existing && existing.room_id === pin) {
+                                this.playerId = saved.playerId;
+                                this.playerName = existing.name;
+                                this.playerData = existing;
+                                this.localSelectedOption = (existing.last_answered_index === room.current_question_index) ? 'locked' : null;
+                                this.subscribePlayerToRoom(pin);
+                                this.view = 'player_game';
+                                this.render();
+                                return;
+                            }
+                        }
+                    } catch (e) {}
+
+                    if (room.status === 'finished') {
+                        this.joinErrorMsg = 'Тази игра вече е приключила.';
+                    } else if (room.is_locked) {
+                        this.joinErrorMsg = 'Входът за тази игра е заключен от водещия.';
+                    }
+                } catch (err) {
+                    console.error(err);
+                    this.joinErrorMsg = 'Грешка при проверка на стаята.';
+                }
+            },
+
+            async joinRoomAsPlayer() {
+                const nameInp = document.getElementById('player-name-input');
+                const cleanName = (nameInp ? nameInp.value : '').trim().replace(/\s+/g, ' ');
+                if (cleanName.length < 2 || cleanName.length > 20) {
+                    showToast('Името трябва да е между 2 и 20 символа.', 'error');
+                    return;
+                }
+                if (!this.roomData || this.roomData.is_locked || this.roomData.status === 'finished') {
+                    showToast(this.joinErrorMsg || 'Не може да влезете в тази стая.', 'error');
+                    return;
+                }
+
+                this.playerId = 'p-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
+                this.playerName = cleanName;
+                const newPlayer = {
+                    room_id: this.pin,
+                    name: cleanName,
+                    score: 0,
+                    correct_count: 0,
+                    total_response_time_ms: 0,
+                    last_answered_index: -1,
+                    last_answer_correct: false,
+                    last_points_earned: 0
+                };
+
+                try {
+                    await window.fb.upsertPlayer(this.playerId, newPlayer);
+                    this.playerData = { id: this.playerId, ...newPlayer };
+                    try {
+                        localStorage.setItem(`qqa_session_${this.pin}`, JSON.stringify({ playerId: this.playerId, roomId: this.pin }));
+                    } catch (e) {}
+                    this.subscribePlayerToRoom(this.pin);
+                    this.view = 'player_game';
+                    this.render();
+                } catch (e) {
+                    console.error(e);
+                    showToast('Грешка при влизане в стаята.', 'error');
+                }
+            },
+
+            subscribePlayerToRoom(pin) {
+                if (this.unsubRoom) this.unsubRoom();
+                if (this.unsubPlayers) this.unsubPlayers();
+
+                this.unsubRoom = window.fb.subscribeRoom(pin, (room) => {
+                    const prevQ = this.roomData ? this.roomData.current_question_index : -1;
+                    const prevStatus = this.roomData ? this.roomData.status : '';
+                    this.roomData = room;
+
+                    if (prevQ !== room.current_question_index || (prevStatus !== 'question' && room.status === 'question')) {
+                        this.localSelectedOption = null;
+                    }
+                    if (room.status === 'question') {
+                        this.startPlayerTimer();
+                    } else if (this.timerInterval) {
+                        clearInterval(this.timerInterval);
+                        this.timerInterval = null;
+                    }
+                    this.render();
+                }, (err) => console.error('Player room sub error:', err));
+
+                this.unsubPlayers = window.fb.subscribeRoomPlayers(pin, (list) => {
+                    this.roomPlayers = list;
+                    this.playerTotalCount = list.length;
+                    const sorted = this.getSortedPlayers();
+                    const idx = sorted.findIndex(p => p.id === this.playerId);
+                    this.playerRank = idx >= 0 ? idx + 1 : null;
+                    const mine = list.find(p => p.id === this.playerId);
+                    if (mine) this.playerData = mine;
+
+                    if (this.view === 'player_game') {
+                        this.render();
+                    }
+                }, (err) => console.error('Player players sub error:', err));
+            },
+
+            startPlayerTimer() {
+                if (this.timerInterval) clearInterval(this.timerInterval);
+                this.timerInterval = setInterval(() => {
+                    if (!this.roomData || this.roomData.status !== 'question') return;
+                    const elapsed = this.nowMs() - this.roomData.question_started_at;
+                    const rem = Math.max(0, QUESTION_DURATION_MS - elapsed);
+                    const bar = document.getElementById('player-timer-bar');
+                    const txt = document.getElementById('player-timer-text');
+                    if (bar) bar.style.width = `${(rem / QUESTION_DURATION_MS) * 100}%`;
+                    if (txt) txt.textContent = `${Math.ceil(rem / 1000)} сек.`;
+                    if (rem <= 0) {
+                        clearInterval(this.timerInterval);
+                        this.timerInterval = null;
+                    }
+                }, 60);
+            },
+
+            async submitPlayerAnswer(optIndex) {
+                if (!this.roomData || this.roomData.status !== 'question') return;
+                const qIdx = this.roomData.current_question_index;
+                if (this.localSelectedOption !== null || (this.playerData && this.playerData.last_answered_index === qIdx)) {
+                    return;
+                }
+                const elapsedMs = Math.max(50, this.nowMs() - this.roomData.question_started_at);
+                if (elapsedMs > QUESTION_DURATION_MS + NETWORK_TOLERANCE_MS) {
+                    showToast('Времето за този въпрос изтече.', 'warning');
+                    return;
+                }
+
+                this.localSelectedOption = optIndex;
+                const q = this.cachedQuestions[qIdx];
+                const isCorrect = q && optIndex === q.correct_index;
+                const remMs = Math.max(0, QUESTION_DURATION_MS - Math.min(elapsedMs, QUESTION_DURATION_MS));
+                const earned = isCorrect ? (500 + Math.round(500 * (remMs / QUESTION_DURATION_MS))) : 0;
+
+                const updated = {
+                    score: (this.playerData.score || 0) + earned,
+                    correct_count: (this.playerData.correct_count || 0) + (isCorrect ? 1 : 0),
+                    total_response_time_ms: (this.playerData.total_response_time_ms || 0) + Math.min(elapsedMs, QUESTION_DURATION_MS),
+                    last_answered_index: qIdx,
+                    last_answer_correct: isCorrect,
+                    last_points_earned: earned
+                };
+                this.playerData = { ...this.playerData, ...updated };
+                this.render();
+
+                try {
+                    await window.fb.updatePlayer(this.playerId, updated);
+                } catch (e) {
+                    setTimeout(() => window.fb.updatePlayer(this.playerId, updated).catch(() => {}), 800);
+                }
+            },
+
+            renderPersonalStandingCard(totalQuestions) {
+                const p = this.playerData || {};
+                const score = p.score || 0;
+                const correct = p.correct_count || 0;
+                const answered = Math.max(0, (p.last_answered_index >= 0 ? p.last_answered_index + 1 : 0));
+                const denom = Math.max(1, totalQuestions || 1);
+                const acc = Math.round((correct / denom) * 100);
+                const avgSec = answered > 0 ? ((p.total_response_time_ms || 0) / answered / 1000).toFixed(1) : '—';
+                const rankText = this.playerRank ? `#${this.playerRank}` : '—';
+                const outOfText = this.playerTotalCount ? `от ${this.playerTotalCount}` : '';
+
+                return `
+                <div class="mt-5 p-4 rounded-2xl bg-slate-900/95 border border-indigo-400/35 shadow-xl">
+                    <div class="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/10">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-base">🏅</span>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">Лично класиране</span>
+                        </div>
+                        <span class="text-xs font-bold text-white truncate">${escapeHtml(this.playerName)}</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2 text-center">
+                        <div class="p-2 rounded-xl bg-slate-800/80">
+                            <div class="text-[10px] text-slate-400">Позиция</div>
+                            <div class="text-base sm:text-lg font-black text-amber-300 leading-tight">${rankText}</div>
+                            <div class="text-[9px] text-slate-500">${outOfText}</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-slate-800/80">
+                            <div class="text-[10px] text-slate-400">Точки</div>
+                            <div class="text-base sm:text-lg font-black text-emerald-400 leading-tight">${score}</div>
+                            <div class="text-[9px] text-slate-500">общо</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-slate-800/80">
+                            <div class="text-[10px] text-slate-400">Точност</div>
+                            <div class="text-base sm:text-lg font-black text-white leading-tight">${acc}%</div>
+                            <div class="text-[9px] text-slate-500">${correct}/${denom}</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-slate-800/80">
+                            <div class="text-[10px] text-slate-400">Ср. време</div>
+                            <div class="text-base sm:text-lg font-black text-indigo-300 leading-tight">${avgSec}${avgSec !== '—' ? 'с' : ''}</div>
+                            <div class="text-[9px] text-slate-500">реакция</div>
+                        </div>
+                    </div>
+                </div>`;
+            },
+
+            render() {
                 const root = document.getElementById('app-root');
                 if (!root) return;
-
-                if (this.view === 'home') {
-                    root.innerHTML = `
-                        <div class="max-w-3xl mx-auto text-center space-y-8 animate-pop">
-                            <div class="space-y-3">
-                                <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 text-xs font-semibold">
-                                    Активен Cloudflare Worker: quiz.kulev.workers.dev
-                                </span>
-                                <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-white">Състезание на живо с PDF AI</h2>
-                                <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto">
-                                    Качете PDF, генерирайте въпроси автоматично, споделете QR код и играйте с 15-секунден таймер.
-                                </p>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <button onclick="app.view='join'; app.render();" class="p-6 rounded-3xl bg-slate-900/85 hover:bg-slate-800/90 border border-white/15 text-left transition cursor-pointer">
-                                    <div class="text-2xl mb-2">📱</div>
-                                    <div class="font-extrabold text-lg text-white">Вход с код</div>
-                                    <p class="text-xs text-slate-400 mt-1">Влезте в стая с 6-цифрен PIN или QR линк.</p>
-                                </button>
-                                <button onclick="app.openHostGate()" class="glow-card p-6 rounded-3xl bg-gradient-to-br from-indigo-600/90 to-purple-700/90 hover:brightness-110 border border-indigo-300/30 text-left transition cursor-pointer">
-                                    <div class="text-2xl mb-2">🎛️</div>
-                                    <div class="font-extrabold text-lg text-white">Панел за Водещ</div>
-                                    <p class="text-xs text-indigo-100 mt-1">ПИН 1234 • PDF импорт • Запазени куизове.</p>
-                                </button>
-                                <button onclick="app.startRoom(app.quizzes[0]?.id || 'demo-bg', true)" class="p-6 rounded-3xl bg-slate-900/85 hover:bg-slate-800/90 border border-white/15 text-left transition cursor-pointer">
-                                    <div class="text-2xl mb-2">🤖</div>
-                                    <div class="font-extrabold text-lg text-white">Соло тренировка</div>
-                                    <p class="text-xs text-slate-400 mt-1">Тествайте веднага срещу 3 виртуални бота.</p>
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                    return;
+                switch (this.view) {
+                    case 'home': root.innerHTML = this.renderHome(); break;
+                    case 'host_dashboard': root.innerHTML = this.renderHostDashboard(); break;
+                    case 'host_editor': root.innerHTML = this.renderHostEditor(); break;
+                    case 'host_lobby':
+                        root.innerHTML = this.renderHostLobby();
+                        this.generateLobbyQr();
+                        break;
+                    case 'host_game': root.innerHTML = this.renderHostGame(); break;
+                    case 'host_finished': root.innerHTML = this.renderHostFinished(); break;
+                    case 'player_join': root.innerHTML = this.renderPlayerJoin(); break;
+                    case 'player_game': root.innerHTML = this.renderPlayerGame(); break;
                 }
+            },
 
-                if (this.view === 'join') {
-                    root.innerHTML = `
-                        <div class="max-w-md mx-auto bg-slate-900/90 border border-white/15 rounded-3xl p-6 space-y-4 animate-pop">
-                            <h2 class="text-2xl font-black text-white">Присъедини се към игра</h2>
-                            <input id="join-pin-input" value="${escapeHtml(prefillPin)}" maxlength="6" placeholder="6-цифрен PIN код" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-white/10 text-white text-center text-xl font-bold tracking-widest">
-                            <input id="join-name-input" value="${escapeHtml(this.playerName)}" placeholder="Вашето име или прякор" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-white/10 text-white">
-                            <button onclick="app.joinRoomByPin()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-white cursor-pointer">Влез в играта</button>
-                        </div>
-                    `;
-                    return;
-                }
+            renderHome() {
+                return `
+                <div class="w-full max-w-2xl mx-auto animate-pop">
+                    <div class="text-center mb-10">
+                        <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-white mb-3">
+                            Бърз Куиз <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-fuchsia-400 bg-clip-text text-transparent">Арена</span>
+                        </h2>
+                        <p class="text-slate-300 text-sm sm:text-base">
+                            Състезание на живо за време и точност • 15 сек. и автоматичен преход
+                        </p>
+                    </div>
 
-                if (this.view === 'host_pin') {
-                    root.innerHTML = `
-                        <div class="max-w-sm mx-auto bg-slate-900/90 border border-white/15 rounded-3xl p-6 space-y-4 animate-pop text-center">
-                            <h2 class="text-xl font-black text-white">ПИН за Водещ</h2>
-                            <p class="text-xs text-slate-400">По подразбиране: 1234</p>
-                            <input id="host-pin-input" type="password" maxlength="6" placeholder="••••" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-white/10 text-white text-center text-2xl tracking-widest">
-                            <button onclick="app.verifyHostPin()" class="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 font-bold text-white cursor-pointer">Отключи панела</button>
-                        </div>
-                    `;
-                    return;
-                }
-
-                if (this.view === 'host') {
-                    root.innerHTML = `
-                        <div class="max-w-4xl mx-auto space-y-6 animate-pop">
-                            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-white/15 rounded-3xl p-5">
+                    <div class="flex flex-col gap-4">
+                        <button type="button" onclick="app.openPlayerCodeModal()" class="w-full text-left flex items-center justify-between gap-4 p-5 sm:p-6 rounded-3xl bg-slate-900/85 border border-white/10 hover:border-fuchsia-400/60 hover:bg-slate-800/90 transition-all shadow-xl cursor-pointer active:scale-[0.99] group">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-600 flex items-center justify-center text-2xl shrink-0 shadow-lg shadow-fuchsia-500/25 group-hover:scale-105 transition-transform">📱</div>
                                 <div>
-                                    <h2 class="text-2xl font-black text-white">Панел за Водещ</h2>
-                                    <p class="text-xs text-emerald-300 font-medium mt-0.5">Активен Cloudflare Worker • Не се изисква ръчен API ключ</p>
-                                </div>
-                                <div class="flex flex-wrap gap-2">
-                                    <label class="px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-sm font-bold cursor-pointer">
-                                        ${this.pdfLoading ? 'Обработка на PDF...' : '📄 Качи PDF с въпроси'}
-                                        <input type="file" accept="application/pdf" onchange="app.handlePdfUpload(event)" class="hidden" ${this.pdfLoading ? 'disabled' : ''}>
-                                    </label>
-                                    <button onclick="app.startNewQuizEditor()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold cursor-pointer">+ Нов куиз</button>
+                                    <div class="text-lg sm:text-xl font-extrabold text-white">Играч ли си?</div>
+                                    <div class="text-xs sm:text-sm text-slate-400">Сканирай QR кода на екрана на водещия или въведи 6-цифрен код.</div>
                                 </div>
                             </div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                ${this.quizzes.map(q => `
-                                    <div class="bg-slate-900/85 border border-white/10 rounded-2xl p-5 flex flex-col justify-between gap-4">
-                                        <div>
-                                            <h3 class="font-extrabold text-lg text-white">${escapeHtml(q.title)}</h3>
-                                            <p class="text-xs text-slate-400 mt-1">${q.questions.length} въпроса</p>
-                                        </div>
-                                        <div class="flex flex-wrap gap-2">
-                                            <button onclick="app.startRoom('${escapeHtml(q.id)}', false)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">▶ Стартирай стая</button>
-                                            <button onclick="app.editQuiz('${escapeHtml(q.id)}')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">Редактирай</button>
-                                            <button onclick="app.deleteQuiz('${escapeHtml(q.id)}')" class="px-3.5 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-200 text-xs font-bold cursor-pointer">Изтрий</button>
-                                        </div>
-                                    </div>
-                                `).join('')}
+                            <span class="text-slate-500 group-hover:text-fuchsia-300 text-2xl transition">→</span>
+                        </button>
+
+                        <button type="button" onclick="app.openHostPinModal()" class="w-full text-left flex items-center justify-between gap-4 p-5 sm:p-6 rounded-3xl bg-slate-900/90 border border-indigo-500/35 hover:border-indigo-400 hover:bg-slate-800/90 transition-all shadow-2xl glow-card cursor-pointer active:scale-[0.99] group">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-2xl shrink-0 shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">🔒</div>
+                                <div>
+                                    <div class="text-lg sm:text-xl font-extrabold text-white">Панел за Водещ</div>
+                                    <div class="text-xs sm:text-sm text-slate-400">Създавай куизове, качвай PDF, добавяй фон и стартирай стая (ПИН).</div>
+                                </div>
+                            </div>
+                            <span class="text-slate-500 group-hover:text-indigo-300 text-2xl transition">→</span>
+                        </button>
+                    </div>
+                </div>`;
+            },
+
+            renderHostDashboard() {
+                const projId = (window.fb && window.fb.getProjectId) ? window.fb.getProjectId() : 'quizarena-88049';
+                const cards = this.templates.map(t => {
+                    const isDefault = t.id === DEFAULT_SAMPLE_TEMPLATE.id;
+                    return `
+                    <div class="bg-slate-900/85 border border-white/10 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-indigo-400/40 transition">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <h3 class="font-extrabold text-white text-base sm:text-lg leading-snug">${escapeHtml(t.title)}</h3>
+                                ${t.background_image_url ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/30 shrink-0">🖼️ Фон</span>' : ''}
+                            </div>
+                            <p class="text-xs text-slate-400">${(t.questions || []).length} въпроса • 15 сек./въпрос</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="app.startRoomFromTemplate('${t.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-xs sm:text-sm shadow cursor-pointer">▶ Стартирай стая</button>
+                            <button onclick="app.editTemplate('${t.id}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">✏️</button>
+                            ${!isDefault ? `<button onclick="app.deleteTemplate('${t.id}')" class="py-2.5 px-3 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-xs font-semibold cursor-pointer">🗑️</button>` : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+
+                return `
+                <div class="w-full max-w-5xl mx-auto animate-pop">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                        <div>
+                            <h2 class="text-2xl font-black text-white">Библиотека с куизове</h2>
+                            <p class="text-xs sm:text-sm text-slate-400">Firebase проект: <span class="text-indigo-300 font-semibold">${escapeHtml(projId)}</span></p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="app.restoreDefaultQuiz()" class="px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 font-bold text-xs sm:text-sm cursor-pointer">↺ Възстанови 15-те въпроса</button>
+                            <button onclick="app.openNewTemplateEditor()" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm shadow-lg cursor-pointer">+ Нов куиз</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${cards}</div>
+                </div>`;
+            },
+
+            renderHostEditor() {
+                const tpl = this.editingTemplate;
+                const qHtml = tpl.questions.map((q, qi) => `
+                    <div class="bg-slate-900/90 border border-white/10 rounded-2xl p-4 sm:p-5 mb-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 text-xs font-bold">Въпрос #${qi + 1}</span>
+                            <button onclick="app.removeEditorQuestion(${qi})" class="text-xs text-rose-400 hover:text-rose-300 font-semibold cursor-pointer">✕ Изтрий</button>
+                        </div>
+                        <input type="text" value="${escapeHtml(q.question_text)}"
+                            oninput="app.editingTemplate.questions[${qi}].question_text = this.value"
+                            placeholder="Текст на въпроса..."
+                            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-white/10 text-white text-sm font-medium focus:outline-none focus:border-indigo-400 mb-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            ${[0, 1, 2, 3].map(oi => {
+                                const isC = q.correct_index === oi;
+                                const st = OPTION_STYLES[oi];
+                                return `
+                                <div class="flex items-center gap-2 p-2 rounded-xl border ${isC ? 'bg-emerald-950/50 border-emerald-500' : 'bg-slate-800/70 border-white/10'}">
+                                    <button type="button" onclick="app.editingTemplate.questions[${qi}].correct_index = ${oi}; app.render();"
+                                        class="w-8 h-8 rounded-lg font-bold text-xs shrink-0 cursor-pointer ${isC ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-300'}">${isC ? '✓' : st.label}</button>
+                                    <input type="text" value="${escapeHtml(q.options[oi])}"
+                                        oninput="app.editingTemplate.questions[${qi}].options[${oi}] = this.value"
+                                        placeholder="Отговор ${st.label}"
+                                        class="w-full bg-transparent text-white text-sm focus:outline-none">
+                                </div>`;
+                            }).join('')}
+                        </div>
+                        <input type="text" value="${escapeHtml(q.fact || '')}"
+                            oninput="app.editingTemplate.questions[${qi}].fact = this.value"
+                            placeholder="Кратко обяснение / интересен факт..."
+                            class="w-full mt-3 px-4 py-2.5 rounded-xl bg-slate-800/60 border border-indigo-400/20 text-indigo-100 text-xs sm:text-sm focus:outline-none focus:border-indigo-400">
+                    </div>
+                `).join('');
+
+                return `
+                <div class="w-full max-w-4xl mx-auto animate-pop">
+                    <div class="flex items-center justify-between mb-5">
+                        <button onclick="app.view='host_dashboard'; app.render();" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold cursor-pointer">← Назад</button>
+                        <h2 class="text-lg sm:text-2xl font-black text-white">Редактор на куиз</h2>
+                        <div class="w-16"></div>
+                    </div>
+                    <div class="bg-slate-900/85 border border-white/10 rounded-3xl p-5 mb-5 space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">Заглавие на куиза</label>
+                            <input type="text" value="${escapeHtml(tpl.title)}" oninput="app.editingTemplate.title = this.value" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-white/10 text-white font-semibold focus:outline-none focus:border-indigo-400">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-dashed border-indigo-400/40 bg-slate-800/50 hover:bg-slate-800 cursor-pointer transition">
+                                <div>
+                                    <div class="text-sm font-bold text-white">${this.isParsingPdf ? '⏳ Анализиране на PDF...' : '📄 Качи PDF с въпроси'}</div>
+                                    <div class="text-[11px] text-slate-400">Автоматично AI извличане</div>
+                                </div>
+                                <input type="file" accept=".pdf,application/pdf" onchange="app.handlePdfUpload(event)" ${this.isParsingPdf ? 'disabled' : ''} class="hidden">
+                            </label>
+                            <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl border border-dashed border-purple-400/40 bg-slate-800/50">
+                                <label class="flex-1 cursor-pointer">
+                                    <div class="text-sm font-bold text-white">${this.isCompressingBg ? '⏳ Компресия...' : (tpl.background_image_url ? '🖼️ Фонът е прикачен' : '🖼️ Качи фонова снимка')}</div>
+                                    <div class="text-[11px] text-slate-400">Авто-компресия &lt; 400KB</div>
+                                    <input type="file" accept="image/*" onchange="app.handleBackgroundUpload(event)" ${this.isCompressingBg ? 'disabled' : ''} class="hidden">
+                                </label>
+                                ${tpl.background_image_url ? `<button type="button" onclick="app.removeEditorBackground()" class="px-2.5 py-1.5 rounded-lg bg-rose-900/70 text-rose-200 text-xs font-bold cursor-pointer">Премахни</button>` : ''}
                             </div>
                         </div>
-                    `;
-                    return;
-                }
+                    </div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-white">Въпроси (${tpl.questions.length})</h3>
+                        <button onclick="app.addEditorQuestion()" class="px-4 py-2 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/40 text-indigo-200 text-xs font-bold cursor-pointer">+ Добави въпрос</button>
+                    </div>
+                    ${qHtml}
+                    <div class="sticky bottom-4 flex justify-end bg-slate-950/90 border border-white/15 p-3.5 rounded-2xl backdrop-blur-md">
+                        <button onclick="app.saveEditedTemplate()" class="px-8 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm shadow-lg cursor-pointer">💾 Запази куиза</button>
+                    </div>
+                </div>`;
+            },
 
-                if (this.view === 'editor' && this.editingQuiz) {
-                    root.innerHTML = `
-                        <div class="max-w-4xl mx-auto space-y-5 animate-pop">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <h2 class="text-2xl font-black text-white">Редактор на куиз</h2>
-                                <div class="flex gap-2">
-                                    <button onclick="app.view='host'; app.render();" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-sm font-bold cursor-pointer">Назад</button>
-                                    <button onclick="app.saveEditingQuiz()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">Запази куиза</button>
-                                </div>
-                            </div>
-                            <input id="editor-quiz-title" value="${escapeHtml(this.editingQuiz.title)}" placeholder="Заглавие на куиза" class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-white/15 text-white font-bold">
-                            <div class="space-y-4">
-                                ${this.editingQuiz.questions.map((q, idx) => `
-                                    <div class="bg-slate-900/90 border border-white/10 rounded-2xl p-5 space-y-3">
-                                        <div class="flex items-center justify-between">
-                                            <span class="text-xs font-bold text-indigo-300">Въпрос #${idx + 1}</span>
-                                            <button onclick="app.removeQuestionFromEditor(${idx})" class="text-xs text-rose-300 hover:underline cursor-pointer">Премахни</button>
-                                        </div>
-                                        <input id="q-text-${idx}" value="${escapeHtml(q.question_text)}" placeholder="Текст на въпроса" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                            ${[0, 1, 2, 3].map(oi => `
-                                                <input id="q-${idx}-opt-${oi}" value="${escapeHtml(q.options[oi] || '')}" placeholder="Опция ${oi + 1}" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
-                                            `).join('')}
-                                        </div>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <select id="q-correct-${idx}" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
-                                                ${[0, 1, 2, 3].map(oi => `<option value="${oi}" ${q.correct_index === oi ? 'selected' : ''}>Верен отговор: Опция ${oi + 1}</option>`).join('')}
-                                            </select>
-                                            <input id="q-fact-${idx}" value="${escapeHtml(q.fact || '')}" placeholder="Интересен факт / обяснение" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
-                                        </div>
-                                    </div>
-                                `).join('')}
-                            </div>
-                            <button onclick="app.addQuestionToEditor()" class="w-full py-3 rounded-2xl border border-dashed border-indigo-400/50 text-indigo-200 font-bold cursor-pointer">+ Добави въпрос</button>
-                        </div>
-                    `;
-                    return;
-                }
-
-                if (this.view === 'lobby' && this.activeRoom) {
-                    root.innerHTML = `
-                        <div class="max-w-2xl mx-auto bg-slate-900/90 border border-white/15 rounded-3xl p-6 text-center space-y-5 animate-pop">
-                            <h2 class="text-2xl font-black text-white">${escapeHtml(this.activeRoom.quiz.title)}</h2>
-                            <div class="text-4xl font-black tracking-widest text-indigo-300">${this.activeRoom.pin}</div>
-                            <div id="qr-code-box" class="inline-flex p-3 rounded-2xl bg-white mx-auto"></div>
-                            <div class="flex flex-wrap justify-center gap-3">
-                                <button onclick="app.copyShareLink()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold cursor-pointer">Копирай линк</button>
-                                <button onclick="app.startQuestion(0)" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">Стартирай куиза</button>
+            renderHostLobby() {
+                const locked = this.roomData ? this.roomData.is_locked : false;
+                return `
+                <div class="w-full max-w-5xl mx-auto animate-pop">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                        <div class="bg-slate-900/85 border border-indigo-400/30 rounded-3xl p-6 flex flex-col items-center justify-center text-center shadow-2xl">
+                            <span class="text-xs font-bold uppercase tracking-widest text-indigo-300 mb-2">${escapeHtml(this.roomData ? this.roomData.title : '')}</span>
+                            <div class="p-4 bg-white rounded-3xl shadow-2xl mb-4"><div id="host-lobby-qr"></div></div>
+                            <div class="text-4xl font-black tracking-[0.22em] text-white mb-2">${this.pin}</div>
+                            <button onclick="app.copyRoomLink()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-bold cursor-pointer mb-4">🔗 Копирай линк за стаята</button>
+                            <div class="flex flex-wrap justify-center gap-3 w-full">
+                                <button onclick="app.toggleRoomLock()" class="flex-1 py-3 px-4 rounded-xl font-bold text-xs sm:text-sm cursor-pointer transition ${locked ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10'}">${locked ? '🔓 Отключи входа' : '🔒 Заключи входа'}</button>
+                                <button id="host-start-btn" onclick="app.hostStartGame()" ${this.roomPlayers.length === 0 ? 'disabled' : ''} class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm shadow-lg cursor-pointer">🚀 Старт на играта</button>
                             </div>
                         </div>
-                    `;
-                    return;
-                }
-
-                if ((this.view === 'play' || this.view === 'reveal') && this.activeRoom) {
-                    const q = this.activeRoom.quiz.questions[this.activeRoom.currentIndex];
-                    const colors = ['bg-rose-600', 'bg-blue-600', 'bg-amber-500', 'bg-emerald-600'];
-                    const labels = ['А', 'Б', 'В', 'Г'];
-                    const isReveal = this.view === 'reveal';
-
-                    root.innerHTML = `
-                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pop">
-                            <div class="lg:col-span-2 bg-slate-900/90 border border-white/15 rounded-3xl p-6 space-y-5">
-                                <div class="flex items-center justify-between text-xs text-slate-300">
-                                    <span>Въпрос ${this.activeRoom.currentIndex + 1} / ${this.activeRoom.quiz.questions.length}</span>
-                                    <span id="timer-text" class="font-black text-indigo-300 text-sm">${isReveal ? 'Отговор' : '15 сек.'}</span>
-                                </div>
-                                <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
-                                    <div id="timer-bar" class="h-full bg-gradient-to-r from-indigo-500 to-pink-500 transition-all duration-150" style="width:${isReveal ? 0 : 100}%"></div>
-                                </div>
-                                <h2 class="text-xl sm:text-2xl font-black text-white">${escapeHtml(q.question_text)}</h2>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    ${q.options.map((opt, idx) => {
-                                        const highlight = isReveal && idx === q.correct_index ? 'ring-4 ring-emerald-300 scale-[1.02]' : '';
-                                        const disabled = this.selectedAnswer !== null || isReveal;
-                                        return `
-                                            <button onclick="app.submitAnswer(${idx})" ${disabled ? 'disabled' : ''} class="${colors[idx]} ${highlight} p-4 rounded-2xl text-left font-bold text-white flex items-center gap-3 transition cursor-pointer disabled:opacity-75">
-                                                <span class="w-8 h-8 rounded-lg bg-black/25 flex items-center justify-center shrink-0">${labels[idx]}</span>
-                                                <span>${escapeHtml(opt)}</span>
-                                            </button>
-                                        `;
-                                    }).join('')}
-                                </div>
-                                ${isReveal && q.fact ? `<div class="p-4 rounded-2xl bg-emerald-950/70 border border-emerald-400/30 text-sm text-emerald-100">💡 ${escapeHtml(q.fact)}</div>` : ''}
+                        <div class="bg-slate-900/85 border border-white/10 rounded-3xl p-6 flex flex-col">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-extrabold text-white">Участници в стаята</h3>
+                                <span id="lobby-player-count" class="px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 font-black text-sm">${this.roomPlayers.length}</span>
                             </div>
-                            <div class="bg-slate-900/90 border border-white/15 rounded-3xl p-5 space-y-3">
-                                <h3 class="font-extrabold text-white">Класиране на живо</h3>
-                                <div id="live-leaderboard" class="space-y-2"></div>
+                            <div id="lobby-player-list" class="grid grid-cols-2 gap-2.5 overflow-y-auto max-h-[340px]">
+                                ${this.roomPlayers.length === 0
+                                    ? `<div class="col-span-full text-center text-slate-400 text-sm py-8">Изчакваме първите участници да сканират QR кода...</div>`
+                                    : this.roomPlayers.map(p => `<div class="px-4 py-2.5 rounded-xl bg-slate-800/90 border border-white/10 text-white font-semibold text-sm truncate">${escapeHtml(p.name)}</div>`).join('')}
                             </div>
                         </div>
-                    `;
-                    this.updateLeaderboardDom();
-                    return;
-                }
+                    </div>
+                </div>`;
+            },
 
-                if (this.view === 'podium' && this.activeRoom) {
-                    const sorted = this.getSortedPlayers();
-                    const top3 = sorted.slice(0, 3);
-                    root.innerHTML = `
-                        <div class="max-w-3xl mx-auto bg-slate-900/90 border border-white/15 rounded-3xl p-6 space-y-6 animate-pop text-center">
-                            <h2 class="text-3xl font-black text-white">🏆 Финален подиум</h2>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                ${top3.map((p, i) => `
-                                    <div class="p-4 rounded-2xl bg-slate-800/90 border border-white/10">
-                                        <div class="text-2xl">${['🥇', '🥈', '🥉'][i]}</div>
-                                        <div class="font-extrabold text-white mt-1">${escapeHtml(p.name)}</div>
-                                        <div class="text-emerald-300 font-black">${p.score} т.</div>
-                                    </div>
-                                `).join('')}
-                            </div>
-                            <div class="flex flex-wrap justify-center gap-3">
-                                <button onclick="app.exportCsv()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold cursor-pointer">Експорт CSV</button>
-                                <button onclick="app.goHome()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold cursor-pointer">Начало</button>
+            renderHostGame() {
+                const qIdx = this.roomData.current_question_index;
+                const totalQ = this.cachedQuestions.length;
+                const q = this.cachedQuestions[qIdx];
+                const isReveal = this.roomData.status === 'reveal';
+                const elapsedMs = this.nowMs() - this.roomData.question_started_at;
+                const remMs = isReveal ? 0 : Math.max(0, QUESTION_DURATION_MS - elapsedMs);
+                const pct = (remMs / QUESTION_DURATION_MS) * 100;
+                const answeredCnt = this.roomPlayers.filter(p => p.last_answered_index === qIdx).length;
+
+                const optionsHtml = q.options.map((opt, idx) => {
+                    const st = OPTION_STYLES[idx];
+                    const isCorrect = idx === q.correct_index;
+                    let cls = `bg-gradient-to-r ${st.bg} ${st.border}`;
+                    if (isReveal) {
+                        cls = isCorrect
+                            ? 'bg-emerald-600 border-emerald-300 ring-4 ring-emerald-300/60 scale-[1.01]'
+                            : 'bg-slate-800/60 border-white/5 opacity-40';
+                    }
+                    return `
+                    <div class="p-4 sm:p-5 rounded-2xl border flex items-center gap-3.5 transition-all ${cls}">
+                        <span class="w-10 h-10 rounded-xl bg-black/25 flex items-center justify-center font-black text-white shrink-0">${st.shape}</span>
+                        <span class="text-base sm:text-lg font-extrabold text-white break-words">${st.label}: ${escapeHtml(opt)}</span>
+                        ${isReveal && isCorrect ? '<span class="ml-auto text-xl">✅</span>' : ''}
+                    </div>`;
+                }).join('');
+
+                return `
+                <div class="w-full grid grid-cols-1 lg:grid-cols-3 gap-5 animate-pop">
+                    <div class="lg:col-span-2 flex flex-col gap-4">
+                        <div class="bg-slate-900/85 border border-white/10 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                            <span class="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-extrabold text-sm">Въпрос ${qIdx + 1} / ${totalQ}</span>
+                            <span id="host-answered-count" class="text-xs sm:text-sm font-semibold text-slate-300">${answeredCnt} / ${this.roomPlayers.length} отговорили</span>
+                            <span id="host-timer-text" class="text-lg font-black text-white">${isReveal ? 'Авто-преход...' : `${Math.ceil(remMs / 1000)} сек.`}</span>
+                            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                                <div id="host-timer-bar" style="width:${pct}%" class="h-full bg-gradient-to-r from-emerald-400 via-teal-400 to-indigo-500 rounded-full transition-all duration-75"></div>
                             </div>
                         </div>
-                    `;
+
+                        <div class="bg-slate-900/90 border border-white/15 rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
+                            <h2 class="text-2xl sm:text-3xl font-black text-white leading-snug">${escapeHtml(q.question_text)}</h2>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">${optionsHtml}</div>
+
+                        ${isReveal ? `
+                        <div class="p-4 sm:p-5 rounded-2xl bg-indigo-950/85 border border-indigo-400/40 text-indigo-100 shadow-lg animate-pop flex items-center justify-between gap-4">
+                            <div class="flex items-start gap-3">
+                                <span class="text-xl shrink-0">💡</span>
+                                <div>
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300 mb-1">${q.fact ? 'Знаете ли, че...' : 'Верен отговор'}</div>
+                                    <p class="text-sm sm:text-base font-medium leading-relaxed text-white">${escapeHtml(q.fact || `Верен отговор: ${OPTION_STYLES[q.correct_index].label} — ${q.options[q.correct_index]}`)}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-bold text-emerald-300 shrink-0">${qIdx + 1 < totalQ ? 'Следващ въпрос...' : 'Крайно класиране...'}</span>
+                        </div>` : ''}
+
+                        <div class="flex justify-end pt-1">
+                            <button onclick="app.hostFinishGame()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/80 border border-white/10 text-slate-200 font-bold text-xs sm:text-sm cursor-pointer">Завърши играта предсрочно</button>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-1 bg-slate-900/85 border border-white/10 rounded-3xl p-4 sm:p-5 flex flex-col max-h-[600px]">
+                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
+                            <h3 class="font-extrabold text-white text-sm sm:text-base">📊 Временно класиране</h3>
+                            <span class="text-[11px] text-indigo-300 font-semibold">Топ 15</span>
+                        </div>
+                        <div id="host-live-leaderboard" class="space-y-2 overflow-y-auto flex-1 pr-1">${this.buildLiveLeaderboardHtml()}</div>
+                    </div>
+                </div>`;
+            },
+
+            renderHostFinished() {
+                const sorted = this.getSortedPlayers();
+                const totalQ = Math.max(1, this.cachedQuestions.length);
+                const top3 = sorted.slice(0, 3);
+                const [first, second, third] = top3;
+
+                const medals = [
+                    { place: 1, label: '1-во място', badge: '👑', card: 'border-amber-400/60 bg-amber-950/30', scoreCls: 'text-amber-300' },
+                    { place: 2, label: '2-ро място', badge: '🥈', card: 'border-slate-300/40 bg-slate-800/60', scoreCls: 'text-slate-200' },
+                    { place: 3, label: '3-то място', badge: '🥉', card: 'border-amber-700/50 bg-amber-950/20', scoreCls: 'text-amber-500' }
+                ];
+
+                const top3StatsHtml = top3.map((p, idx) => {
+                    const m = medals[idx];
+                    const answered = Math.max(1, p.last_answered_index >= 0 ? p.last_answered_index + 1 : 0);
+                    const avgS = p.last_answered_index >= 0 ? ((p.total_response_time_ms || 0) / answered / 1000).toFixed(2) : '15.00';
+                    const acc = Math.round(((p.correct_count || 0) / totalQ) * 100);
+                    return `
+                    <div class="rounded-2xl border ${m.card} p-5 flex flex-col gap-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">${m.badge} ${m.label}</span>
+                            <span class="text-lg font-black ${m.scoreCls}">${p.score || 0} т.</span>
+                        </div>
+                        <div class="text-xl font-black text-white truncate">${escapeHtml(p.name)}</div>
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10 text-xs">
+                            <div>
+                                <div class="text-slate-400">Точност</div>
+                                <div class="font-bold text-emerald-400">${acc}% (${p.correct_count || 0}/${totalQ})</div>
+                            </div>
+                            <div>
+                                <div class="text-slate-400">Ср. време</div>
+                                <div class="font-bold text-indigo-300">${avgS} сек.</div>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+
+                const rows = sorted.map((p, idx) => {
+                    const acc = Math.round(((p.correct_count || 0) / totalQ) * 100);
+                    const answered = Math.max(1, p.last_answered_index >= 0 ? p.last_answered_index + 1 : 0);
+                    const avgS = p.last_answered_index >= 0 ? ((p.total_response_time_ms || 0) / answered / 1000).toFixed(2) : '15.00';
+                    return `
+                    <tr class="border-b border-white/5">
+                        <td class="py-3 px-4 font-black text-sm text-amber-300">#${idx + 1}</td>
+                        <td class="py-3 px-4 font-bold text-white text-sm">${escapeHtml(p.name)}</td>
+                        <td class="py-3 px-4 text-right font-black text-emerald-400">${p.score || 0} т.</td>
+                        <td class="py-3 px-4 text-right text-slate-200 text-sm">${acc}% (${p.correct_count || 0}/${totalQ})</td>
+                        <td class="py-3 px-4 text-right text-indigo-300 text-sm">${avgS} сек.</td>
+                    </tr>`;
+                }).join('');
+
+                return `
+                <div class="w-full max-w-5xl mx-auto animate-pop">
+                    <div class="text-center mb-8">
+                        <span class="px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase">🏆 Крайно класиране</span>
+                        <h2 class="text-3xl sm:text-4xl font-black text-white mt-3">Победители до 3-то място</h2>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3 sm:gap-5 items-end max-w-xl mx-auto mb-8">
+                        <div class="text-center">
+                            ${second ? `<div class="font-bold text-white text-xs sm:text-sm truncate mb-1">${escapeHtml(second.name)}</div><div class="text-xs text-slate-300 mb-2">${second.score || 0} т.</div><div class="h-24 rounded-t-2xl bg-gradient-to-t from-slate-700 to-slate-500 flex items-center justify-center text-3xl font-black text-white">2</div>` : ''}
+                        </div>
+                        <div class="text-center">
+                            ${first ? `<div class="text-2xl mb-1">👑</div><div class="font-black text-amber-300 text-sm sm:text-base truncate mb-1">${escapeHtml(first.name)}</div><div class="text-sm font-black text-emerald-400 mb-2">${first.score || 0} т.</div><div class="h-32 rounded-t-2xl bg-gradient-to-t from-amber-600 to-yellow-400 flex items-center justify-center text-4xl font-black text-slate-950">1</div>` : ''}
+                        </div>
+                        <div class="text-center">
+                            ${third ? `<div class="font-bold text-white text-xs sm:text-sm truncate mb-1">${escapeHtml(third.name)}</div><div class="text-xs text-amber-400 mb-2">${third.score || 0} т.</div><div class="h-20 rounded-t-2xl bg-gradient-to-t from-amber-900 to-amber-700 flex items-center justify-center text-2xl font-black text-white">3</div>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                        ${top3StatsHtml || `<div class="col-span-full text-center text-slate-400 text-sm">Няма записани участници.</div>`}
+                    </div>
+
+                    <div class="bg-slate-900/90 border border-white/10 rounded-3xl overflow-hidden mb-6">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-950/70 border-b border-white/10 text-[11px] uppercase text-slate-400">
+                                        <th class="py-3 px-4">Място</th>
+                                        <th class="py-3 px-4">Участник</th>
+                                        <th class="py-3 px-4 text-right">Точки</th>
+                                        <th class="py-3 px-4 text-right">Точност</th>
+                                        <th class="py-3 px-4 text-right">Ср. време</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button onclick="app.exportResultsCsv()" class="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg cursor-pointer">📥 Изтегли резултатите (CSV)</button>
+                        <button onclick="app.goHome()" class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg cursor-pointer">🔄 Начало</button>
+                    </div>
+                </div>`;
+            },
+
+            renderPlayerJoin() {
+                if (this.joinErrorMsg) {
+                    return `
+                    <div class="w-full max-w-md mx-auto bg-slate-900/90 border border-rose-500/40 rounded-3xl p-8 text-center animate-pop">
+                        <div class="text-4xl mb-3">⚠️</div>
+                        <h2 class="text-xl font-black text-white mb-2">Достъпът не е възможен</h2>
+                        <p class="text-slate-300 text-sm mb-6">${escapeHtml(this.joinErrorMsg)}</p>
+                        <button onclick="app.goHome()" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm cursor-pointer">← Към началото</button>
+                    </div>`;
                 }
+                return `
+                <div class="w-full max-w-md mx-auto bg-slate-900/90 border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl animate-pop">
+                    <div class="text-center mb-6">
+                        <span class="px-3 py-1 rounded-full bg-fuchsia-500/20 text-fuchsia-300 text-xs font-bold">Стая #${this.pin}</span>
+                        <h2 class="text-2xl font-black text-white mt-3">Влез в играта</h2>
+                        <p class="text-slate-400 text-xs mt-1">Въведете вашето име (2–20 символа)</p>
+                    </div>
+                    <input id="player-name-input" type="text" maxlength="20" placeholder="Твоето име"
+                        onkeydown="if(event.key==='Enter') app.joinRoomAsPlayer()"
+                        class="w-full px-4 py-4 rounded-2xl bg-slate-800 border border-white/15 text-white text-lg font-bold text-center focus:outline-none focus:border-fuchsia-400 mb-4">
+                    <button onclick="app.joinRoomAsPlayer()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-extrabold text-lg shadow-lg cursor-pointer">Влез в играта 🚀</button>
+                </div>`;
+            },
+
+            renderPlayerGame() {
+                if (!this.roomData) return '';
+                const st = this.roomData.status;
+                const totalQ = this.cachedQuestions.length || 1;
+                const score = this.playerData ? (this.playerData.score || 0) : 0;
+
+                if (st === 'lobby') {
+                    return `
+                    <div class="w-full max-w-md mx-auto bg-slate-900/90 border border-white/15 rounded-3xl p-8 text-center animate-pop">
+                        <div class="text-5xl mb-3">✅</div>
+                        <h2 class="text-2xl font-black text-white mb-2">Вътре си, ${escapeHtml(this.playerName)}!</h2>
+                        <p class="text-slate-300 text-sm">Изчакваме водещият да стартира първия въпрос...</p>
+                        ${this.renderPersonalStandingCard(totalQ)}
+                    </div>`;
+                }
+
+                if (st === 'finished') {
+                    return `
+                    <div class="w-full max-w-md mx-auto bg-slate-900/90 border border-amber-400/40 rounded-3xl p-8 text-center animate-pop">
+                        <div class="text-5xl mb-3">🏆</div>
+                        <h2 class="text-2xl font-black text-white mb-1">Играта приключи!</h2>
+                        <p class="text-slate-300 text-sm mb-3">Твоят финален резултат:</p>
+                        <div class="text-4xl font-black text-emerald-400 mb-2">${score} т.</div>
+                        <p class="text-xs text-slate-400 mb-4">Виж статистиката за победителите до 3-то място на големия екран.</p>
+                        ${this.renderPersonalStandingCard(totalQ)}
+                        <button onclick="app.goHome()" class="mt-6 px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm cursor-pointer">Начало</button>
+                    </div>`;
+                }
+
+                const qIdx = this.roomData.current_question_index;
+                const q = this.cachedQuestions[qIdx];
+                const hasAnswered = (this.localSelectedOption !== null) || (this.playerData && this.playerData.last_answered_index === qIdx);
+
+                if (st === 'reveal') {
+                    const gotIt = this.playerData && this.playerData.last_answered_index === qIdx && this.playerData.last_answer_correct;
+                    const earned = this.playerData && this.playerData.last_answered_index === qIdx ? (this.playerData.last_points_earned || 0) : 0;
+                    return `
+                    <div class="w-full max-w-md mx-auto bg-slate-900/90 border ${gotIt ? 'border-emerald-400/60' : 'border-rose-500/50'} rounded-3xl p-6 sm:p-8 text-center animate-pop">
+                        <div class="text-5xl mb-3">${gotIt ? '🎉' : '❌'}</div>
+                        <h2 class="text-2xl font-black text-white mb-2">${gotIt ? `Верен отговор! +${earned} т.` : 'Няма точки за този рунд'}</h2>
+                        <p class="text-sm text-emerald-300 font-bold mb-4">Верен: ${OPTION_STYLES[q.correct_index].label} — ${escapeHtml(q.options[q.correct_index])}</p>
+                        ${q.fact ? `<div class="text-left p-3.5 rounded-2xl bg-indigo-950/80 border border-indigo-400/35 text-xs sm:text-sm text-indigo-100 leading-relaxed mb-4"><span class="font-bold text-indigo-300">💡 Факт: </span>${escapeHtml(q.fact)}</div>` : ''}
+                        <div class="text-lg font-extrabold text-white">Общо: ${score} т.</div>
+                        ${this.renderPersonalStandingCard(totalQ)}
+                    </div>`;
+                }
+
+                const remMs = Math.max(0, QUESTION_DURATION_MS - (this.nowMs() - this.roomData.question_started_at));
+                return `
+                <div class="w-full max-w-lg mx-auto animate-pop">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-bold text-xs">Въпрос ${qIdx + 1}/${totalQ}</span>
+                        <span id="player-timer-text" class="text-sm font-black text-white">${Math.ceil(remMs / 1000)} сек.</span>
+                        <span class="text-sm font-black text-emerald-400">${score} т.</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-4">
+                        <div id="player-timer-bar" style="width:${(remMs / QUESTION_DURATION_MS) * 100}%" class="h-full bg-gradient-to-r from-emerald-400 to-indigo-500 transition-all duration-75"></div>
+                    </div>
+                    <div class="bg-slate-900/90 border border-white/15 rounded-2xl p-5 text-center mb-4">
+                        <h2 class="text-lg sm:text-xl font-extrabold text-white">${escapeHtml(q.question_text)}</h2>
+                    </div>
+                    ${hasAnswered ? `
+                        <div class="p-6 rounded-2xl bg-slate-900/90 border border-indigo-400/40 text-center">
+                            <div class="text-3xl mb-2">⏳</div>
+                            <div class="font-bold text-white">Отговорът е записан!</div>
+                            <p class="text-xs text-slate-400 mt-1">Изчакайте края на 15-те секунди.</p>
+                        </div>
+                    ` : `
+                        <div class="grid grid-cols-1 gap-3">
+                            ${q.options.map((opt, idx) => {
+                                const st = OPTION_STYLES[idx];
+                                return `
+                                <button onclick="app.submitPlayerAnswer(${idx})" class="w-full min-h-[68px] p-4 rounded-2xl bg-gradient-to-r ${st.bg} border ${st.border} text-left flex items-center gap-3.5 shadow-lg active:scale-[0.98] cursor-pointer">
+                                    <span class="w-10 h-10 rounded-xl bg-black/25 flex items-center justify-center font-black text-white shrink-0">${st.shape}</span>
+                                    <span class="text-base font-extrabold text-white">${st.label}: ${escapeHtml(opt)}</span>
+                                </button>`;
+                            }).join('')}
+                        </div>
+                    `}
+                    ${this.renderPersonalStandingCard(totalQ)}
+                </div>`;
             }
         };
 
+        window.app = app;
+        window.soundManager = soundManager;
         window.addEventListener('DOMContentLoaded', () => app.init());
     </script>
 </body>
