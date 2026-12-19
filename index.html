@@ -298,7 +298,7 @@
     <!-- Основна логика на приложението -->
     <script>
         const QUESTION_DURATION_MS = 15000;
-        const REVEAL_AUTO_ADVANCE_MS = 3500; // Кратка пауза за показване на верния отговор и факта, след което автоматично следва следващият въпрос
+        const REVEAL_AUTO_ADVANCE_MS = 3500;
         const NETWORK_TOLERANCE_MS = 500;
         const HOST_PIN_CODE = '1234';
 
@@ -519,6 +519,8 @@
             playerId: '',
             playerName: '',
             playerData: null,
+            playerRank: null,
+            playerTotalCount: 0,
             localSelectedOption: null,
             joinErrorMsg: '',
 
@@ -585,6 +587,8 @@
                 this.roomData = null;
                 this.cachedQuestions = [];
                 this.cachedBgUrl = '';
+                this.playerRank = null;
+                this.playerTotalCount = 0;
                 this.applyBackground('');
                 this.view = 'home';
                 this.render();
@@ -1328,6 +1332,8 @@ ${text.slice(0, 24000)}`;
 
             subscribePlayerToRoom(pin) {
                 if (this.unsubRoom) this.unsubRoom();
+                if (this.unsubPlayers) this.unsubPlayers();
+
                 this.unsubRoom = window.fb.subscribeRoom(pin, (room) => {
                     const prevQ = this.roomData ? this.roomData.current_question_index : -1;
                     const prevStatus = this.roomData ? this.roomData.status : '';
@@ -1344,6 +1350,20 @@ ${text.slice(0, 24000)}`;
                     }
                     this.render();
                 }, (err) => console.error('Player room sub error:', err));
+
+                this.unsubPlayers = window.fb.subscribeRoomPlayers(pin, (list) => {
+                    this.roomPlayers = list;
+                    this.playerTotalCount = list.length;
+                    const sorted = this.getSortedPlayers();
+                    const idx = sorted.findIndex(p => p.id === this.playerId);
+                    this.playerRank = idx >= 0 ? idx + 1 : null;
+                    const mine = list.find(p => p.id === this.playerId);
+                    if (mine) this.playerData = mine;
+
+                    if (this.view === 'player_game') {
+                        this.render();
+                    }
+                }, (err) => console.error('Player players sub error:', err));
             },
 
             startPlayerTimer() {
@@ -1397,6 +1417,51 @@ ${text.slice(0, 24000)}`;
                 } catch (e) {
                     setTimeout(() => window.fb.updatePlayer(this.playerId, updated).catch(() => {}), 800);
                 }
+            },
+
+            renderPersonalStandingCard(totalQuestions) {
+                const p = this.playerData || {};
+                const score = p.score || 0;
+                const correct = p.correct_count || 0;
+                const answered = Math.max(0, (p.last_answered_index >= 0 ? p.last_answered_index + 1 : 0));
+                const denom = Math.max(1, totalQuestions || 1);
+                const acc = Math.round((correct / denom) * 100);
+                const avgSec = answered > 0 ? ((p.total_response_time_ms || 0) / answered / 1000).toFixed(1) : '—';
+                const rankText = this.playerRank ? `#${this.playerRank}` : '—';
+                const outOfText = this.playerTotalCount ? `от ${this.playerTotalCount}` : '';
+
+                return `
+                <div class="mt-5 p-4 rounded-2xl bg-slate-900/95 border border-indigo-400/35 shadow-xl">
+                    <div class="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/10">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-base">🏅</span>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">Лично класиране</span>
+                        </div>
+                        <span class="text-xs font-bold text-white truncate">${escapeHtml(this.playerName)}</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2 text-center">
+                        <div class="p-2 rounded-xl bg-slate-800/80">
+                            <div class="text-[10px] text-slate-400">Позиция</div>
+                            <div class="text-base sm:text-lg font-black text-amber-300 leading-tight">${rankText}</div>
+                            <div class="text-[9px] text-slate-500">${outOfText}</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-slate-800/80">
+                            <div class="text-[10px] text-slate-400">Точки</div>
+                            <div class="text-base sm:text-lg font-black text-emerald-400 leading-tight">${score}</div>
+                            <div class="text-[9px] text-slate-500">общо</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-slate-800/80">
+                            <div class="text-[10px] text-slate-400">Точност</div>
+                            <div class="text-base sm:text-lg font-black text-white leading-tight">${acc}%</div>
+                            <div class="text-[9px] text-slate-500">${correct}/${denom}</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-slate-800/80">
+                            <div class="text-[10px] text-slate-400">Ср. време</div>
+                            <div class="text-base sm:text-lg font-black text-indigo-300 leading-tight">${avgSec}${avgSec !== '—' ? 'с' : ''}</div>
+                            <div class="text-[9px] text-slate-500">реакция</div>
+                        </div>
+                    </div>
+                </div>`;
             },
 
             render() {
@@ -1794,6 +1859,7 @@ ${text.slice(0, 24000)}`;
             renderPlayerGame() {
                 if (!this.roomData) return '';
                 const st = this.roomData.status;
+                const totalQ = this.cachedQuestions.length || 1;
                 const score = this.playerData ? (this.playerData.score || 0) : 0;
 
                 if (st === 'lobby') {
@@ -1802,6 +1868,7 @@ ${text.slice(0, 24000)}`;
                         <div class="text-5xl mb-3">✅</div>
                         <h2 class="text-2xl font-black text-white mb-2">Вътре си, ${escapeHtml(this.playerName)}!</h2>
                         <p class="text-slate-300 text-sm">Изчакваме водещият да стартира първия въпрос...</p>
+                        ${this.renderPersonalStandingCard(totalQ)}
                     </div>`;
                 }
 
@@ -1810,10 +1877,11 @@ ${text.slice(0, 24000)}`;
                     <div class="w-full max-w-md mx-auto bg-slate-900/90 border border-amber-400/40 rounded-3xl p-8 text-center animate-pop">
                         <div class="text-5xl mb-3">🏆</div>
                         <h2 class="text-2xl font-black text-white mb-1">Играта приключи!</h2>
-                        <p class="text-slate-300 text-sm mb-4">Твоят финален резултат:</p>
+                        <p class="text-slate-300 text-sm mb-3">Твоят финален резултат:</p>
                         <div class="text-4xl font-black text-emerald-400 mb-2">${score} т.</div>
-                        <p class="text-xs text-slate-400 mb-6">Виж статистиката за победителите до 3-то място на големия екран.</p>
-                        <button onclick="app.goHome()" class="px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm cursor-pointer">Начало</button>
+                        <p class="text-xs text-slate-400 mb-4">Виж статистиката за победителите до 3-то място на големия екран.</p>
+                        ${this.renderPersonalStandingCard(totalQ)}
+                        <button onclick="app.goHome()" class="mt-6 px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm cursor-pointer">Начало</button>
                     </div>`;
                 }
 
@@ -1831,6 +1899,7 @@ ${text.slice(0, 24000)}`;
                         <p class="text-sm text-emerald-300 font-bold mb-4">Верен: ${OPTION_STYLES[q.correct_index].label} — ${escapeHtml(q.options[q.correct_index])}</p>
                         ${q.fact ? `<div class="text-left p-3.5 rounded-2xl bg-indigo-950/80 border border-indigo-400/35 text-xs sm:text-sm text-indigo-100 leading-relaxed mb-4"><span class="font-bold text-indigo-300">💡 Факт: </span>${escapeHtml(q.fact)}</div>` : ''}
                         <div class="text-lg font-extrabold text-white">Общо: ${score} т.</div>
+                        ${this.renderPersonalStandingCard(totalQ)}
                     </div>`;
                 }
 
@@ -1838,7 +1907,7 @@ ${text.slice(0, 24000)}`;
                 return `
                 <div class="w-full max-w-lg mx-auto animate-pop">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-bold text-xs">Въпрос ${qIdx + 1}/${this.cachedQuestions.length}</span>
+                        <span class="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-bold text-xs">Въпрос ${qIdx + 1}/${totalQ}</span>
                         <span id="player-timer-text" class="text-sm font-black text-white">${Math.ceil(remMs / 1000)} сек.</span>
                         <span class="text-sm font-black text-emerald-400">${score} т.</span>
                     </div>
@@ -1866,6 +1935,7 @@ ${text.slice(0, 24000)}`;
                             }).join('')}
                         </div>
                     `}
+                    ${this.renderPersonalStandingCard(totalQ)}
                 </div>`;
             }
         };
