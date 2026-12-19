@@ -36,7 +36,6 @@
         .glow-card {
             animation: pulseBorder 3s infinite;
         }
-        /* Персонализиран тънък скролбар */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
         ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.45); border-radius: 999px; }
@@ -44,7 +43,7 @@
 </head>
 <body class="antialiased selection:bg-indigo-500 selection:text-white flex flex-col relative">
 
-    <!-- Динамичен потребителски фон (показва се на цял екран с тъмен overlay) -->
+    <!-- Динамичен потребителски фон -->
     <div id="custom-bg-layer" class="fixed inset-0 z-0 hidden bg-cover bg-center bg-no-repeat transition-opacity duration-500"></div>
     <div id="custom-bg-overlay" class="fixed inset-0 z-0 hidden bg-slate-950/70 backdrop-blur-[2px]"></div>
 
@@ -59,7 +58,7 @@
                     <h1 class="font-extrabold text-base sm:text-xl tracking-tight bg-gradient-to-r from-white via-indigo-200 to-purple-200 bg-clip-text text-transparent">
                         Бърз Куиз Арена
                     </h1>
-                    <p class="text-[11px] text-slate-400 hidden sm:block">15 сек. на въпрос • Време и точност</p>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">15 сек. на въпрос • Автоматичен преход • Топ 3 статистика</p>
                 </div>
             </button>
 
@@ -75,15 +74,13 @@
         </div>
     </header>
 
-    <!-- Контейнер за известия (Toast вместо alert) -->
+    <!-- Контейнер за известия -->
     <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- Основен контейнер -->
-    <main id="app-root" class="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:py-8 flex flex-col justify-center">
-        <!-- Динамично съдържание -->
-    </main>
+    <main id="app-root" class="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:py-8 flex flex-col justify-center"></main>
 
-    <!-- Модален прозорец за ПИН на водещ (1234) -->
+    <!-- Модален прозорец за ПИН на водещ -->
     <div id="host-pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-white/15 rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop">
             <div class="text-center mb-5">
@@ -101,15 +98,14 @@
         </div>
     </div>
 
-    <!-- Модален прозорец за играч (въвеждане на 6-цифрен код) -->
+    <!-- Модален прозорец за играч -->
     <div id="player-code-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-white/15 rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop">
             <div class="text-center mb-5">
                 <div class="w-12 h-12 rounded-2xl bg-fuchsia-500/20 border border-fuchsia-400/30 flex items-center justify-center text-2xl mx-auto mb-3">📱</div>
                 <h3 class="text-xl font-extrabold text-white">Вход за участник</h3>
                 <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
-                    Най-лесно е да <strong>сканирате QR кода</strong> на екрана на водещия с камерата на телефона си.<br>
-                    Ако нямате камера, въведете 6-цифрения код тук:
+                    Сканирайте QR кода на екрана на водещия или въведете 6-цифрения код тук:
                 </p>
             </div>
             <input id="manual-room-pin-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000"
@@ -122,7 +118,7 @@
         </div>
     </div>
 
-    <!-- Потвърдителен диалог (вместо confirm) -->
+    <!-- Потвърдителен диалог -->
     <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-white/15 rounded-2xl max-w-md w-full p-6 shadow-2xl animate-pop">
             <h3 id="confirm-title" class="text-xl font-bold text-white mb-2">Потвърждение</h3>
@@ -190,8 +186,6 @@
                 auth = getAuth(fbApp);
                 db = getFirestore(fbApp);
 
-                // Опит за автентикация; ако Authentication не е активиран в новия Firebase проект,
-                // продължаваме директно към Firestore (test mode) без да блокираме приложението.
                 try {
                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                         await signInWithCustomToken(auth, __initial_auth_token);
@@ -223,8 +217,8 @@
             isReady: () => isReady,
             now: () => Date.now() + serverTimeOffsetMs,
             getUid: () => currentUser ? currentUser.uid : null,
+            getProjectId: () => 'quizarena-88049',
 
-            // Шаблони (quiz_templates)
             listTemplates: async () => {
                 if (!isReady) return [];
                 const snap = await getDocs(templatesCol());
@@ -243,8 +237,6 @@
                 await deleteDoc(templateDoc(id));
                 return true;
             },
-
-            // Стаи (quiz_rooms)
             createRoom: async (pin, data) => {
                 if (!isReady) return false;
                 await setDoc(roomDoc(pin), data);
@@ -266,8 +258,6 @@
                     if (snap.exists()) onData({ id: snap.id, ...snap.data() });
                 }, onErr);
             },
-
-            // Играчи (players) - без where/orderBy (филтриране и сортиране в JS)
             upsertPlayer: async (playerId, data) => {
                 if (!isReady) return false;
                 await setDoc(playerDoc(playerId), data);
@@ -308,6 +298,7 @@
     <!-- Основна логика на приложението -->
     <script>
         const QUESTION_DURATION_MS = 15000;
+        const REVEAL_AUTO_ADVANCE_MS = 3500; // Кратка пауза за показване на верния отговор и факта, след което автоматично следва следващият въпрос
         const NETWORK_TOLERANCE_MS = 500;
         const HOST_PIN_CODE = '1234';
 
@@ -417,7 +408,6 @@
             ]
         };
 
-        // Web Audio API звукови ефекти (без външни mp3 файлове)
         const soundManager = {
             muted: false,
             ctx: null,
@@ -507,39 +497,35 @@
         }
 
         const app = {
-            view: 'home', // 'home' | 'host_dashboard' | 'host_editor' | 'host_lobby' | 'host_game' | 'host_finished' | 'player_join' | 'player_game'
+            view: 'home',
             isHost: false,
             backendReady: false,
 
-            // Шаблони и редактор
             templates: [],
             editingTemplate: null,
             isParsingPdf: false,
             isCompressingBg: false,
 
-            // Активна стая (Host или Player)
             pin: '',
             roomData: null,
             cachedQuestions: [],
             cachedBgUrl: '',
 
-            // Данни за водещия
             roomPlayers: [],
             leaderboardSnapshot: [],
             lastLeaderboardUpdateMs: 0,
             leaderboardInterval: null,
 
-            // Данни за играча
             playerId: '',
             playerName: '',
             playerData: null,
             localSelectedOption: null,
             joinErrorMsg: '',
 
-            // Подписки и таймери
             unsubRoom: null,
             unsubPlayers: null,
             timerInterval: null,
+            autoAdvanceTimeout: null,
             lastTickSec: 15,
 
             nowMs() {
@@ -566,6 +552,7 @@
                 if (this.unsubPlayers) { this.unsubPlayers(); this.unsubPlayers = null; }
                 if (this.timerInterval) { clearInterval(this.timerInterval); this.timerInterval = null; }
                 if (this.leaderboardInterval) { clearInterval(this.leaderboardInterval); this.leaderboardInterval = null; }
+                if (this.autoAdvanceTimeout) { clearTimeout(this.autoAdvanceTimeout); this.autoAdvanceTimeout = null; }
             },
 
             init() {
@@ -582,7 +569,6 @@
 
             async onBackendReady() {
                 this.backendReady = true;
-                // Ако сме дошли директно от QR код (?room=XXXXXX), проверяваме стаята и евентуална запазена сесия
                 if (this.view === 'player_join' && this.pin) {
                     await this.checkRoomForPlayerJoin(this.pin);
                 }
@@ -604,9 +590,6 @@
                 this.render();
             },
 
-            // ==========================================
-            // МОДАЛИ НА НАЧАЛНИЯ ЕКРАН
-            // ==========================================
             openHostPinModal() {
                 const modal = document.getElementById('host-pin-modal');
                 const input = document.getElementById('host-pin-input');
@@ -662,9 +645,6 @@
                 this.render();
             },
 
-            // ==========================================
-            // ПАНЕЛ ЗА ВОДЕЩ (БИБЛИОТЕКА И РЕДАКТОР)
-            // ==========================================
             async loadHostTemplates() {
                 if (!window.fb || !window.fb.isReady()) {
                     this.templates = [DEFAULT_SAMPLE_TEMPLATE];
@@ -672,7 +652,6 @@
                 }
                 try {
                     let list = await window.fb.listTemplates();
-                    // Гарантираме, че „Основен куиз (15 въпроса)“ винаги присъства в библиотеката
                     const hasMain = list.some(t => t.id === DEFAULT_SAMPLE_TEMPLATE.id);
                     if (!hasMain) {
                         await window.fb.saveTemplate(DEFAULT_SAMPLE_TEMPLATE);
@@ -686,6 +665,17 @@
                 }
             },
 
+            async restoreDefaultQuiz() {
+                try {
+                    await window.fb.saveTemplate(DEFAULT_SAMPLE_TEMPLATE);
+                    await this.loadHostTemplates();
+                    showToast('Основният куиз (15 въпроса) е възстановен!', 'success');
+                    this.render();
+                } catch (e) {
+                    showToast('Грешка при възстановяване.', 'error');
+                }
+            },
+
             openNewTemplateEditor() {
                 this.editingTemplate = {
                     id: 'tpl-' + Date.now(),
@@ -693,7 +683,7 @@
                     background_image_url: '',
                     created_at: Date.now(),
                     questions: [
-                        { question_text: '', options: ['', '', '', ''], correct_index: 0 }
+                        { question_text: '', options: ['', '', '', ''], correct_index: 0, fact: '' }
                     ]
                 };
                 this.view = 'host_editor';
@@ -709,6 +699,10 @@
             },
 
             async deleteTemplate(id) {
+                if (id === DEFAULT_SAMPLE_TEMPLATE.id) {
+                    showToast('Вграденият „Основен куиз (15 въпроса)“ не може да се трие.', 'warning');
+                    return;
+                }
                 const ok = await showConfirm('Изтриване на куиз', 'Сигурни ли сте, че искате да изтриете този запаметен куиз?');
                 if (!ok) return;
                 try {
@@ -778,7 +772,6 @@
                 }
             },
 
-            // Компресия на потребителски фон през <canvas> (макс 1920px, JPEG 0.75, под 400KB)
             async handleBackgroundUpload(event) {
                 const file = event.target.files && event.target.files[0];
                 if (!file) return;
@@ -816,7 +809,6 @@
 
                     let quality = 0.75;
                     let compressed = canvas.toDataURL('image/jpeg', quality);
-                    // Ако е над ~400KB, намаляваме леко качеството
                     while (compressed.length > 400 * 1024 * 1.37 && quality > 0.35) {
                         quality -= 0.1;
                         compressed = canvas.toDataURL('image/jpeg', quality);
@@ -839,7 +831,6 @@
                 }
             },
 
-            // Качване и AI парсване на PDF чрез pdfjs-dist + Gemini API
             async handlePdfUpload(event) {
                 const file = event.target.files && event.target.files[0];
                 if (!file) return;
@@ -919,7 +910,8 @@ ${text.slice(0, 24000)}`;
                     this.editingTemplate.questions = parsed.questions.slice(0, 25).map(q => ({
                         question_text: String(q.question_text || '').trim(),
                         options: [0, 1, 2, 3].map(i => String((q.options && q.options[i]) || `Вариант ${i + 1}`).trim()),
-                        correct_index: (q.correct_index >= 0 && q.correct_index <= 3) ? q.correct_index : 0
+                        correct_index: (q.correct_index >= 0 && q.correct_index <= 3) ? q.correct_index : 0,
+                        fact: ''
                     }));
                     showToast(`Успешно извлечени ${this.editingTemplate.questions.length} въпроса от PDF!`, 'success');
                 } catch (err) {
@@ -931,9 +923,6 @@ ${text.slice(0, 24000)}`;
                 }
             },
 
-            // ==========================================
-            // СТАРТИРАНЕ И УПРАВЛЕНИЕ НА СТАЯ (HOST)
-            // ==========================================
             async startRoomFromTemplate(templateId) {
                 const tpl = this.templates.find(t => t.id === templateId);
                 if (!tpl) return;
@@ -985,9 +974,10 @@ ${text.slice(0, 24000)}`;
                         this.render();
                     } else if ((room.status === 'question' || room.status === 'reveal') && this.view !== 'host_game') {
                         this.view = 'host_game';
-                        this.startHostQuestionTimer();
+                        if (room.status === 'question') this.startHostQuestionTimer();
                         this.render();
                     } else if (room.status === 'finished' && this.view !== 'host_finished') {
+                        this.cleanupListeners();
                         this.view = 'host_finished';
                         soundManager.playFanfare();
                         this.updateLeaderboardSnapshot(true);
@@ -1006,7 +996,6 @@ ${text.slice(0, 24000)}`;
                             const cnt = list.filter(p => p.last_answered_index === qIdx).length;
                             ansEl.textContent = `${cnt} / ${list.length} отговорили`;
                         }
-                        // Плавно обновяване на класирането на всеки 2 сек.
                         const now = Date.now();
                         if (now - this.lastLeaderboardUpdateMs >= 2000) {
                             this.updateLeaderboardSnapshot(true);
@@ -1023,9 +1012,7 @@ ${text.slice(0, 24000)}`;
                 const listEl = document.getElementById('lobby-player-list');
                 const startBtn = document.getElementById('host-start-btn');
                 if (cntEl) cntEl.textContent = this.roomPlayers.length;
-                if (startBtn) {
-                    startBtn.disabled = this.roomPlayers.length === 0;
-                }
+                if (startBtn) startBtn.disabled = this.roomPlayers.length === 0;
                 if (listEl) {
                     if (this.roomPlayers.length === 0) {
                         listEl.innerHTML = `<div class="col-span-full text-center text-slate-400 text-sm py-8">Изчакваме първите участници да сканират QR кода...</div>`;
@@ -1073,11 +1060,11 @@ ${text.slice(0, 24000)}`;
             },
 
             startHostQuestionTimer() {
-                if (this.timerInterval) clearInterval(this.timerInterval);
-                if (this.leaderboardInterval) clearInterval(this.leaderboardInterval);
+                if (this.timerInterval) { clearInterval(this.timerInterval); this.timerInterval = null; }
+                if (this.leaderboardInterval) { clearInterval(this.leaderboardInterval); this.leaderboardInterval = null; }
+                if (this.autoAdvanceTimeout) { clearTimeout(this.autoAdvanceTimeout); this.autoAdvanceTimeout = null; }
                 this.lastTickSec = 15;
 
-                // Периодично опресняване на класирането на всеки 2 сек.
                 this.leaderboardInterval = setInterval(() => {
                     if (this.view === 'host_game') {
                         this.updateLeaderboardSnapshot(true);
@@ -1111,21 +1098,36 @@ ${text.slice(0, 24000)}`;
                     if (remainingMs <= 0) {
                         clearInterval(this.timerInterval);
                         this.timerInterval = null;
-                        this.hostRevealAnswer();
+                        this.hostRevealAndAutoAdvance();
                     }
                 }, 60);
             },
 
-            async hostRevealAnswer() {
+            async hostRevealAndAutoAdvance() {
                 if (!this.roomData || this.roomData.status === 'reveal') return;
                 if (this.timerInterval) { clearInterval(this.timerInterval); this.timerInterval = null; }
+                if (this.autoAdvanceTimeout) { clearTimeout(this.autoAdvanceTimeout); this.autoAdvanceTimeout = null; }
+
                 this.roomData.status = 'reveal';
                 await window.fb.updateRoom(this.pin, { status: 'reveal' });
                 this.updateLeaderboardSnapshot(true);
                 this.render();
+
+                const qIdx = this.roomData.current_question_index;
+                const isLastQuestion = qIdx + 1 >= this.cachedQuestions.length;
+
+                this.autoAdvanceTimeout = setTimeout(() => {
+                    if (!this.roomData || this.roomData.status !== 'reveal') return;
+                    if (isLastQuestion) {
+                        this.hostFinishGame();
+                    } else {
+                        this.hostNextQuestion();
+                    }
+                }, REVEAL_AUTO_ADVANCE_MS);
             },
 
             async hostNextQuestion() {
+                if (this.autoAdvanceTimeout) { clearTimeout(this.autoAdvanceTimeout); this.autoAdvanceTimeout = null; }
                 const nextIdx = this.roomData.current_question_index + 1;
                 if (nextIdx >= this.cachedQuestions.length) {
                     return this.hostFinishGame();
@@ -1242,9 +1244,6 @@ ${text.slice(0, 24000)}`;
                 });
             },
 
-            // ==========================================
-            // ЛОГИКА ЗА УЧАСТНИК (ТЕЛЕФОН - 100+ ОПТИМИЗИРАНО)
-            // ==========================================
             async checkRoomForPlayerJoin(pin) {
                 this.joinErrorMsg = '';
                 if (!window.fb || !window.fb.isReady()) return;
@@ -1259,7 +1258,6 @@ ${text.slice(0, 24000)}`;
                     this.cachedBgUrl = room.background_image_url || '';
                     this.applyBackground(this.cachedBgUrl);
 
-                    // Възстановяване на сесия от localStorage при опресняване (F5)
                     try {
                         const saved = JSON.parse(localStorage.getItem(`qqa_session_${pin}`) || 'null');
                         if (saved && saved.playerId) {
@@ -1365,7 +1363,6 @@ ${text.slice(0, 24000)}`;
                 }, 60);
             },
 
-            // Идемпотентен 1-write отговор (НИКОГА не пише в quiz_rooms)
             async submitPlayerAnswer(optIndex) {
                 if (!this.roomData || this.roomData.status !== 'question') return;
                 const qIdx = this.roomData.current_question_index;
@@ -1378,7 +1375,6 @@ ${text.slice(0, 24000)}`;
                     return;
                 }
 
-                // Незабавно локално заключване
                 this.localSelectedOption = optIndex;
                 const q = this.cachedQuestions[qIdx];
                 const isCorrect = q && optIndex === q.correct_index;
@@ -1399,14 +1395,10 @@ ${text.slice(0, 24000)}`;
                 try {
                     await window.fb.updatePlayer(this.playerId, updated);
                 } catch (e) {
-                    // Един бърз retry при временен мрежов срив
                     setTimeout(() => window.fb.updatePlayer(this.playerId, updated).catch(() => {}), 800);
                 }
             },
 
-            // ==========================================
-            // РЕНДИРАНЕ НА ЕКРАНИТЕ
-            // ==========================================
             render() {
                 const root = document.getElementById('app-root');
                 if (!root) return;
@@ -1433,17 +1425,14 @@ ${text.slice(0, 24000)}`;
                             Бърз Куиз <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-fuchsia-400 bg-clip-text text-transparent">Арена</span>
                         </h2>
                         <p class="text-slate-300 text-sm sm:text-base">
-                            Състезание на живо за време и точност • 15 секунди на въпрос
+                            Състезание на живо за време и точност • 15 сек. и автоматичен преход
                         </p>
                     </div>
 
                     <div class="flex flex-col gap-4">
-                        <!-- Напълно кликаема карта 1: Играч ли си? -->
                         <button type="button" onclick="app.openPlayerCodeModal()" class="w-full text-left flex items-center justify-between gap-4 p-5 sm:p-6 rounded-3xl bg-slate-900/85 border border-white/10 hover:border-fuchsia-400/60 hover:bg-slate-800/90 transition-all shadow-xl cursor-pointer active:scale-[0.99] group">
                             <div class="flex items-center gap-4">
-                                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-600 flex items-center justify-center text-2xl shrink-0 shadow-lg shadow-fuchsia-500/25 group-hover:scale-105 transition-transform">
-                                    📱
-                                </div>
+                                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-600 flex items-center justify-center text-2xl shrink-0 shadow-lg shadow-fuchsia-500/25 group-hover:scale-105 transition-transform">📱</div>
                                 <div>
                                     <div class="text-lg sm:text-xl font-extrabold text-white">Играч ли си?</div>
                                     <div class="text-xs sm:text-sm text-slate-400">Сканирай QR кода на екрана на водещия или въведи 6-цифрен код.</div>
@@ -1452,12 +1441,9 @@ ${text.slice(0, 24000)}`;
                             <span class="text-slate-500 group-hover:text-fuchsia-300 text-2xl transition">→</span>
                         </button>
 
-                        <!-- Напълно кликаема карта 2: Панел за Водещ -->
                         <button type="button" onclick="app.openHostPinModal()" class="w-full text-left flex items-center justify-between gap-4 p-5 sm:p-6 rounded-3xl bg-slate-900/90 border border-indigo-500/35 hover:border-indigo-400 hover:bg-slate-800/90 transition-all shadow-2xl glow-card cursor-pointer active:scale-[0.99] group">
                             <div class="flex items-center gap-4">
-                                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-2xl shrink-0 shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">
-                                    🔒
-                                </div>
+                                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-2xl shrink-0 shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">🔒</div>
                                 <div>
                                     <div class="text-lg sm:text-xl font-extrabold text-white">Панел за Водещ</div>
                                     <div class="text-xs sm:text-sm text-slate-400">Създавай куизове, качвай PDF, добавяй фон и стартирай стая (ПИН).</div>
@@ -1466,12 +1452,14 @@ ${text.slice(0, 24000)}`;
                             <span class="text-slate-500 group-hover:text-indigo-300 text-2xl transition">→</span>
                         </button>
                     </div>
-                </div>
-                `;
+                </div>`;
             },
 
             renderHostDashboard() {
-                const cards = this.templates.map(t => `
+                const projId = (window.fb && window.fb.getProjectId) ? window.fb.getProjectId() : 'quizarena-88049';
+                const cards = this.templates.map(t => {
+                    const isDefault = t.id === DEFAULT_SAMPLE_TEMPLATE.id;
+                    return `
                     <div class="bg-slate-900/85 border border-white/10 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-indigo-400/40 transition">
                         <div>
                             <div class="flex items-start justify-between gap-2 mb-2">
@@ -1481,31 +1469,27 @@ ${text.slice(0, 24000)}`;
                             <p class="text-xs text-slate-400">${(t.questions || []).length} въпроса • 15 сек./въпрос</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <button onclick="app.startRoomFromTemplate('${t.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-xs sm:text-sm shadow cursor-pointer">
-                                ▶ Стартирай стая
-                            </button>
+                            <button onclick="app.startRoomFromTemplate('${t.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-xs sm:text-sm shadow cursor-pointer">▶ Стартирай стая</button>
                             <button onclick="app.editTemplate('${t.id}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">✏️</button>
-                            <button onclick="app.deleteTemplate('${t.id}')" class="py-2.5 px-3 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-xs font-semibold cursor-pointer">🗑️</button>
+                            ${!isDefault ? `<button onclick="app.deleteTemplate('${t.id}')" class="py-2.5 px-3 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-xs font-semibold cursor-pointer">🗑️</button>` : ''}
                         </div>
-                    </div>
-                `).join('');
+                    </div>`;
+                }).join('');
 
                 return `
                 <div class="w-full max-w-5xl mx-auto animate-pop">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
                         <div>
                             <h2 class="text-2xl font-black text-white">Библиотека с куизове</h2>
-                            <p class="text-xs sm:text-sm text-slate-400">Изберете запаметен куиз или създайте нов</p>
+                            <p class="text-xs sm:text-sm text-slate-400">Firebase проект: <span class="text-indigo-300 font-semibold">${escapeHtml(projId)}</span></p>
                         </div>
-                        <button onclick="app.openNewTemplateEditor()" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm shadow-lg cursor-pointer">
-                            + Нов куиз
-                        </button>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="app.restoreDefaultQuiz()" class="px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 font-bold text-xs sm:text-sm cursor-pointer">↺ Възстанови 15-те въпроса</button>
+                            <button onclick="app.openNewTemplateEditor()" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm shadow-lg cursor-pointer">+ Нов куиз</button>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        ${cards}
-                    </div>
-                </div>
-                `;
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${cards}</div>
+                </div>`;
             },
 
             renderHostEditor() {
@@ -1527,9 +1511,7 @@ ${text.slice(0, 24000)}`;
                                 return `
                                 <div class="flex items-center gap-2 p-2 rounded-xl border ${isC ? 'bg-emerald-950/50 border-emerald-500' : 'bg-slate-800/70 border-white/10'}">
                                     <button type="button" onclick="app.editingTemplate.questions[${qi}].correct_index = ${oi}; app.render();"
-                                        class="w-8 h-8 rounded-lg font-bold text-xs shrink-0 cursor-pointer ${isC ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-300'}">
-                                        ${isC ? '✓' : st.label}
-                                    </button>
+                                        class="w-8 h-8 rounded-lg font-bold text-xs shrink-0 cursor-pointer ${isC ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-300'}">${isC ? '✓' : st.label}</button>
                                     <input type="text" value="${escapeHtml(q.options[oi])}"
                                         oninput="app.editingTemplate.questions[${qi}].options[${oi}] = this.value"
                                         placeholder="Отговор ${st.label}"
@@ -1539,7 +1521,7 @@ ${text.slice(0, 24000)}`;
                         </div>
                         <input type="text" value="${escapeHtml(q.fact || '')}"
                             oninput="app.editingTemplate.questions[${qi}].fact = this.value"
-                            placeholder="Кратко обяснение / интересен факт (показва се след изтичане на 15 сек.)..."
+                            placeholder="Кратко обяснение / интересен факт..."
                             class="w-full mt-3 px-4 py-2.5 rounded-xl bg-slate-800/60 border border-indigo-400/20 text-indigo-100 text-xs sm:text-sm focus:outline-none focus:border-indigo-400">
                     </div>
                 `).join('');
@@ -1551,17 +1533,12 @@ ${text.slice(0, 24000)}`;
                         <h2 class="text-lg sm:text-2xl font-black text-white">Редактор на куиз</h2>
                         <div class="w-16"></div>
                     </div>
-
                     <div class="bg-slate-900/85 border border-white/10 rounded-3xl p-5 mb-5 space-y-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">Заглавие на куиза</label>
-                            <input type="text" value="${escapeHtml(tpl.title)}"
-                                oninput="app.editingTemplate.title = this.value"
-                                class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-white/10 text-white font-semibold focus:outline-none focus:border-indigo-400">
+                            <input type="text" value="${escapeHtml(tpl.title)}" oninput="app.editingTemplate.title = this.value" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-white/10 text-white font-semibold focus:outline-none focus:border-indigo-400">
                         </div>
-
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <!-- PDF импорт -->
                             <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-dashed border-indigo-400/40 bg-slate-800/50 hover:bg-slate-800 cursor-pointer transition">
                                 <div>
                                     <div class="text-sm font-bold text-white">${this.isParsingPdf ? '⏳ Анализиране на PDF...' : '📄 Качи PDF с въпроси'}</div>
@@ -1569,8 +1546,6 @@ ${text.slice(0, 24000)}`;
                                 </div>
                                 <input type="file" accept=".pdf,application/pdf" onchange="app.handlePdfUpload(event)" ${this.isParsingPdf ? 'disabled' : ''} class="hidden">
                             </label>
-
-                            <!-- Потребителски фон -->
                             <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl border border-dashed border-purple-400/40 bg-slate-800/50">
                                 <label class="flex-1 cursor-pointer">
                                     <div class="text-sm font-bold text-white">${this.isCompressingBg ? '⏳ Компресия...' : (tpl.background_image_url ? '🖼️ Фонът е прикачен' : '🖼️ Качи фонова снимка')}</div>
@@ -1581,20 +1556,15 @@ ${text.slice(0, 24000)}`;
                             </div>
                         </div>
                     </div>
-
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="font-bold text-white">Въпроси (${tpl.questions.length})</h3>
                         <button onclick="app.addEditorQuestion()" class="px-4 py-2 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/40 text-indigo-200 text-xs font-bold cursor-pointer">+ Добави въпрос</button>
                     </div>
                     ${qHtml}
-
                     <div class="sticky bottom-4 flex justify-end bg-slate-950/90 border border-white/15 p-3.5 rounded-2xl backdrop-blur-md">
-                        <button onclick="app.saveEditedTemplate()" class="px-8 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm shadow-lg cursor-pointer">
-                            💾 Запази куиза
-                        </button>
+                        <button onclick="app.saveEditedTemplate()" class="px-8 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm shadow-lg cursor-pointer">💾 Запази куиза</button>
                     </div>
-                </div>
-                `;
+                </div>`;
             },
 
             renderHostLobby() {
@@ -1602,27 +1572,16 @@ ${text.slice(0, 24000)}`;
                 return `
                 <div class="w-full max-w-5xl mx-auto animate-pop">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-                        <!-- QR код и код на стаята -->
                         <div class="bg-slate-900/85 border border-indigo-400/30 rounded-3xl p-6 flex flex-col items-center justify-center text-center shadow-2xl">
                             <span class="text-xs font-bold uppercase tracking-widest text-indigo-300 mb-2">${escapeHtml(this.roomData ? this.roomData.title : '')}</span>
-                            <div class="p-4 bg-white rounded-3xl shadow-2xl mb-4">
-                                <div id="host-lobby-qr"></div>
-                            </div>
+                            <div class="p-4 bg-white rounded-3xl shadow-2xl mb-4"><div id="host-lobby-qr"></div></div>
                             <div class="text-4xl font-black tracking-[0.22em] text-white mb-2">${this.pin}</div>
-                            <button onclick="app.copyRoomLink()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-bold cursor-pointer mb-4">
-                                🔗 Копирай линк за стаята
-                            </button>
+                            <button onclick="app.copyRoomLink()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-bold cursor-pointer mb-4">🔗 Копирай линк за стаята</button>
                             <div class="flex flex-wrap justify-center gap-3 w-full">
-                                <button onclick="app.toggleRoomLock()" class="flex-1 py-3 px-4 rounded-xl font-bold text-xs sm:text-sm cursor-pointer transition ${locked ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10'}">
-                                    ${locked ? '🔓 Отключи входа' : '🔒 Заключи входа'}
-                                </button>
-                                <button id="host-start-btn" onclick="app.hostStartGame()" ${this.roomPlayers.length === 0 ? 'disabled' : ''} class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm shadow-lg cursor-pointer">
-                                    🚀 Старт на играта
-                                </button>
+                                <button onclick="app.toggleRoomLock()" class="flex-1 py-3 px-4 rounded-xl font-bold text-xs sm:text-sm cursor-pointer transition ${locked ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10'}">${locked ? '🔓 Отключи входа' : '🔒 Заключи входа'}</button>
+                                <button id="host-start-btn" onclick="app.hostStartGame()" ${this.roomPlayers.length === 0 ? 'disabled' : ''} class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm shadow-lg cursor-pointer">🚀 Старт на играта</button>
                             </div>
                         </div>
-
-                        <!-- Списък с реални участници -->
                         <div class="bg-slate-900/85 border border-white/10 rounded-3xl p-6 flex flex-col">
                             <div class="flex items-center justify-between mb-4">
                                 <h3 class="text-lg font-extrabold text-white">Участници в стаята</h3>
@@ -1635,11 +1594,9 @@ ${text.slice(0, 24000)}`;
                             </div>
                         </div>
                     </div>
-                </div>
-                `;
+                </div>`;
             },
 
-            // Строго разделен екран 2/3 вляво + 1/3 вдясно за водещия
             renderHostGame() {
                 const qIdx = this.roomData.current_question_index;
                 const totalQ = this.cachedQuestions.length;
@@ -1669,12 +1626,11 @@ ${text.slice(0, 24000)}`;
 
                 return `
                 <div class="w-full grid grid-cols-1 lg:grid-cols-3 gap-5 animate-pop">
-                    <!-- Леви 2/3: Въпрос, таймер, отговори и контроли -->
                     <div class="lg:col-span-2 flex flex-col gap-4">
                         <div class="bg-slate-900/85 border border-white/10 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                             <span class="px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 font-extrabold text-sm">Въпрос ${qIdx + 1} / ${totalQ}</span>
                             <span id="host-answered-count" class="text-xs sm:text-sm font-semibold text-slate-300">${answeredCnt} / ${this.roomPlayers.length} отговорили</span>
-                            <span id="host-timer-text" class="text-lg font-black text-white">${Math.ceil(remMs / 1000)} сек.</span>
+                            <span id="host-timer-text" class="text-lg font-black text-white">${isReveal ? 'Авто-преход...' : `${Math.ceil(remMs / 1000)} сек.`}</span>
                             <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
                                 <div id="host-timer-bar" style="width:${pct}%" class="h-full bg-gradient-to-r from-emerald-400 via-teal-400 to-indigo-500 rounded-full transition-all duration-75"></div>
                             </div>
@@ -1684,47 +1640,71 @@ ${text.slice(0, 24000)}`;
                             <h2 class="text-2xl sm:text-3xl font-black text-white leading-snug">${escapeHtml(q.question_text)}</h2>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                            ${optionsHtml}
-                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">${optionsHtml}</div>
 
-                        ${isReveal && q.fact ? `
-                        <div class="p-4 sm:p-5 rounded-2xl bg-indigo-950/85 border border-indigo-400/40 text-indigo-100 shadow-lg animate-pop">
+                        ${isReveal ? `
+                        <div class="p-4 sm:p-5 rounded-2xl bg-indigo-950/85 border border-indigo-400/40 text-indigo-100 shadow-lg animate-pop flex items-center justify-between gap-4">
                             <div class="flex items-start gap-3">
                                 <span class="text-xl shrink-0">💡</span>
                                 <div>
-                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300 mb-1">Знаете ли, че...</div>
-                                    <p class="text-sm sm:text-base font-medium leading-relaxed text-white">${escapeHtml(q.fact)}</p>
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300 mb-1">${q.fact ? 'Знаете ли, че...' : 'Верен отговор'}</div>
+                                    <p class="text-sm sm:text-base font-medium leading-relaxed text-white">${escapeHtml(q.fact || `Верен отговор: ${OPTION_STYLES[q.correct_index].label} — ${q.options[q.correct_index]}`)}</p>
                                 </div>
                             </div>
+                            <span class="text-xs font-bold text-emerald-300 shrink-0">${qIdx + 1 < totalQ ? 'Следващ въпрос...' : 'Крайно класиране...'}</span>
                         </div>` : ''}
 
-                        <div class="flex flex-wrap gap-2.5 pt-2">
-                            ${!isReveal
-                                ? `<button onclick="app.hostRevealAnswer()" class="px-5 py-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm cursor-pointer">👁️ Покажи отговор</button>`
-                                : `<button onclick="app.hostNextQuestion()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm shadow-lg cursor-pointer">${qIdx + 1 < totalQ ? 'Следващ въпрос →' : 'Към крайно класиране 🏆'}</button>`}
-                            <button onclick="app.hostFinishGame()" class="ml-auto px-5 py-3 rounded-xl bg-slate-800 hover:bg-rose-900/80 border border-white/10 text-slate-200 font-bold text-sm cursor-pointer">Завърши играта</button>
+                        <div class="flex justify-end pt-1">
+                            <button onclick="app.hostFinishGame()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/80 border border-white/10 text-slate-200 font-bold text-xs sm:text-sm cursor-pointer">Завърши играта предсрочно</button>
                         </div>
                     </div>
 
-                    <!-- Десни 1/3: Постоянно временно класиране (Топ 15) -->
                     <div class="lg:col-span-1 bg-slate-900/85 border border-white/10 rounded-3xl p-4 sm:p-5 flex flex-col max-h-[600px]">
                         <div class="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
                             <h3 class="font-extrabold text-white text-sm sm:text-base">📊 Временно класиране</h3>
                             <span class="text-[11px] text-indigo-300 font-semibold">Топ 15</span>
                         </div>
-                        <div id="host-live-leaderboard" class="space-y-2 overflow-y-auto flex-1 pr-1">
-                            ${this.buildLiveLeaderboardHtml()}
-                        </div>
+                        <div id="host-live-leaderboard" class="space-y-2 overflow-y-auto flex-1 pr-1">${this.buildLiveLeaderboardHtml()}</div>
                     </div>
-                </div>
-                `;
+                </div>`;
             },
 
             renderHostFinished() {
                 const sorted = this.getSortedPlayers();
                 const totalQ = Math.max(1, this.cachedQuestions.length);
-                const [first, second, third] = sorted;
+                const top3 = sorted.slice(0, 3);
+                const [first, second, third] = top3;
+
+                const medals = [
+                    { place: 1, label: '1-во място', badge: '👑', card: 'border-amber-400/60 bg-amber-950/30', scoreCls: 'text-amber-300' },
+                    { place: 2, label: '2-ро място', badge: '🥈', card: 'border-slate-300/40 bg-slate-800/60', scoreCls: 'text-slate-200' },
+                    { place: 3, label: '3-то място', badge: '🥉', card: 'border-amber-700/50 bg-amber-950/20', scoreCls: 'text-amber-500' }
+                ];
+
+                const top3StatsHtml = top3.map((p, idx) => {
+                    const m = medals[idx];
+                    const answered = Math.max(1, p.last_answered_index >= 0 ? p.last_answered_index + 1 : 0);
+                    const avgS = p.last_answered_index >= 0 ? ((p.total_response_time_ms || 0) / answered / 1000).toFixed(2) : '15.00';
+                    const acc = Math.round(((p.correct_count || 0) / totalQ) * 100);
+                    return `
+                    <div class="rounded-2xl border ${m.card} p-5 flex flex-col gap-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">${m.badge} ${m.label}</span>
+                            <span class="text-lg font-black ${m.scoreCls}">${p.score || 0} т.</span>
+                        </div>
+                        <div class="text-xl font-black text-white truncate">${escapeHtml(p.name)}</div>
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10 text-xs">
+                            <div>
+                                <div class="text-slate-400">Точност</div>
+                                <div class="font-bold text-emerald-400">${acc}% (${p.correct_count || 0}/${totalQ})</div>
+                            </div>
+                            <div>
+                                <div class="text-slate-400">Ср. време</div>
+                                <div class="font-bold text-indigo-300">${avgS} сек.</div>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
 
                 const rows = sorted.map((p, idx) => {
                     const acc = Math.round(((p.correct_count || 0) / totalQ) * 100);
@@ -1741,10 +1721,10 @@ ${text.slice(0, 24000)}`;
                 }).join('');
 
                 return `
-                <div class="w-full max-w-4xl mx-auto animate-pop">
+                <div class="w-full max-w-5xl mx-auto animate-pop">
                     <div class="text-center mb-8">
                         <span class="px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase">🏆 Крайно класиране</span>
-                        <h2 class="text-3xl sm:text-4xl font-black text-white mt-3">Победители в Арената</h2>
+                        <h2 class="text-3xl sm:text-4xl font-black text-white mt-3">Победители до 3-то място</h2>
                     </div>
 
                     <div class="grid grid-cols-3 gap-3 sm:gap-5 items-end max-w-xl mx-auto mb-8">
@@ -1757,6 +1737,10 @@ ${text.slice(0, 24000)}`;
                         <div class="text-center">
                             ${third ? `<div class="font-bold text-white text-xs sm:text-sm truncate mb-1">${escapeHtml(third.name)}</div><div class="text-xs text-amber-400 mb-2">${third.score || 0} т.</div><div class="h-20 rounded-t-2xl bg-gradient-to-t from-amber-900 to-amber-700 flex items-center justify-center text-2xl font-black text-white">3</div>` : ''}
                         </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                        ${top3StatsHtml || `<div class="col-span-full text-center text-slate-400 text-sm">Няма записани участници.</div>`}
                     </div>
 
                     <div class="bg-slate-900/90 border border-white/10 rounded-3xl overflow-hidden mb-6">
@@ -1780,8 +1764,7 @@ ${text.slice(0, 24000)}`;
                         <button onclick="app.exportResultsCsv()" class="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg cursor-pointer">📥 Изтегли резултатите (CSV)</button>
                         <button onclick="app.goHome()" class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg cursor-pointer">🔄 Начало</button>
                     </div>
-                </div>
-                `;
+                </div>`;
             },
 
             renderPlayerJoin() {
@@ -1804,11 +1787,8 @@ ${text.slice(0, 24000)}`;
                     <input id="player-name-input" type="text" maxlength="20" placeholder="Твоето име"
                         onkeydown="if(event.key==='Enter') app.joinRoomAsPlayer()"
                         class="w-full px-4 py-4 rounded-2xl bg-slate-800 border border-white/15 text-white text-lg font-bold text-center focus:outline-none focus:border-fuchsia-400 mb-4">
-                    <button onclick="app.joinRoomAsPlayer()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-extrabold text-lg shadow-lg cursor-pointer">
-                        Влез в играта 🚀
-                    </button>
-                </div>
-                `;
+                    <button onclick="app.joinRoomAsPlayer()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-extrabold text-lg shadow-lg cursor-pointer">Влез в играта 🚀</button>
+                </div>`;
             },
 
             renderPlayerGame() {
@@ -1832,7 +1812,7 @@ ${text.slice(0, 24000)}`;
                         <h2 class="text-2xl font-black text-white mb-1">Играта приключи!</h2>
                         <p class="text-slate-300 text-sm mb-4">Твоят финален резултат:</p>
                         <div class="text-4xl font-black text-emerald-400 mb-2">${score} т.</div>
-                        <p class="text-xs text-slate-400 mb-6">Виж пълното класиране на големия екран на водещия.</p>
+                        <p class="text-xs text-slate-400 mb-6">Виж статистиката за победителите до 3-то място на големия екран.</p>
                         <button onclick="app.goHome()" class="px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm cursor-pointer">Начало</button>
                     </div>`;
                 }
@@ -1849,10 +1829,7 @@ ${text.slice(0, 24000)}`;
                         <div class="text-5xl mb-3">${gotIt ? '🎉' : '❌'}</div>
                         <h2 class="text-2xl font-black text-white mb-2">${gotIt ? `Верен отговор! +${earned} т.` : 'Няма точки за този рунд'}</h2>
                         <p class="text-sm text-emerald-300 font-bold mb-4">Верен: ${OPTION_STYLES[q.correct_index].label} — ${escapeHtml(q.options[q.correct_index])}</p>
-                        ${q.fact ? `
-                        <div class="text-left p-3.5 rounded-2xl bg-indigo-950/80 border border-indigo-400/35 text-xs sm:text-sm text-indigo-100 leading-relaxed mb-4">
-                            <span class="font-bold text-indigo-300">💡 Факт: </span>${escapeHtml(q.fact)}
-                        </div>` : ''}
+                        ${q.fact ? `<div class="text-left p-3.5 rounded-2xl bg-indigo-950/80 border border-indigo-400/35 text-xs sm:text-sm text-indigo-100 leading-relaxed mb-4"><span class="font-bold text-indigo-300">💡 Факт: </span>${escapeHtml(q.fact)}</div>` : ''}
                         <div class="text-lg font-extrabold text-white">Общо: ${score} т.</div>
                     </div>`;
                 }
@@ -1889,8 +1866,7 @@ ${text.slice(0, 24000)}`;
                             }).join('')}
                         </div>
                     `}
-                </div>
-                `;
+                </div>`;
             }
         };
 
